@@ -127,3 +127,56 @@ test('landscape category controls and cards fit in both themes', async ({ page }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(844)
   }
 })
+
+test('paired cards stay separate during drag and manual steps survive an immediate grid switch', async ({
+  page,
+}) => {
+  await page.goto('/#skills')
+  const section = page.locator('#skills')
+  await section.getByRole('button', { name: 'Docker', exact: true }).click()
+  const cards = section.locator('.skill-face')
+  const box = (await cards.first().boundingBox())!
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x - 87, y, { steps: 6 })
+  const centres = () =>
+    cards.evaluateAll((nodes) =>
+      nodes.map((n) => {
+        const r = n.getBoundingClientRect()
+        return r.left + r.width / 2
+      }),
+    )
+  await expect.poll(async () => (await centres())[0]).toBeLessThan(x - 60)
+  const [docker, linux] = await centres()
+  expect(linux - docker).toBeGreaterThan(150)
+  await page.mouse.up()
+  await expect(cards.last()).toHaveAttribute('aria-hidden', 'false')
+  // Interrupt before the next animation frame, independently of machine speed.
+  await section.evaluate((root) => {
+    root.querySelector<HTMLButtonElement>('[aria-label="Previous skill"]')!.click()
+    root.querySelector<HTMLButtonElement>('.section-top button')!.click()
+  })
+  await section.getByText('Show orbit').click()
+  await expect(cards.first()).toHaveAttribute('aria-hidden', 'false')
+  await expect(section.locator('.play')).toHaveText('Play')
+})
+
+test('narrow evidence and card hints fit without shifting controls', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.goto('/#skills')
+  const section = page.locator('#skills')
+  await section.locator('.play').click()
+  const top = () =>
+    section.locator('.controls').evaluate((el) => el.getBoundingClientRect().top + scrollY)
+  const initial = await top()
+  for (const name of ['AI Agents', 'Docker', 'Python']) {
+    await section.getByRole('button', { name, exact: true }).click()
+    expect(await top()).toBeCloseTo(initial, 0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+    const active = section.locator('.skill-face[aria-hidden=false]')
+    const box = (await active.boundingBox())!
+    expect(box.x + box.width / 2).toBeCloseTo(160, 0)
+  }
+})

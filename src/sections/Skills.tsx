@@ -180,7 +180,7 @@ function rotation(index: number) {
 }
 
 export function Skills() {
-  const { reduced } = useMotion()
+  const { reduced, fine } = useMotion()
   const [all, setAll] = useState(false)
   const grid = all || reduced
   const [selection, setSelection] = useState({ category: 0, index: 0 })
@@ -215,6 +215,10 @@ export function Skills() {
     const root = section.current!
     const cards = Array.from(el.children) as HTMLElement[]
     const s = motion.current
+    // Stop the visible arc at a quarter turn so neighbours never reverse
+    // direction on their way to the front in a three-item category.
+    const step = Math.min(Math.PI / 2, (2 * Math.PI) / count)
+    const radius = 1 / Math.sin(step)
     let visible = false
     let previous = Infinity
     let current = wrap(Math.round(s.phase), count)
@@ -227,21 +231,21 @@ export function Skills() {
         setFront(active)
       }
       cards.forEach((card, i) => {
-        // Two opposing points on a circle would hide the second card.
         const distance = wrap(i - s.phase + count / 2, count) - count / 2
-        const angle = (2 * Math.PI * distance) / count
-        const side =
-          count <= 2 ? Math.abs(distance) : Math.sin(angle) / Math.sin((2 * Math.PI) / count)
         const depth = Math.min(1, Math.abs(distance))
         const visibility = Math.max(0, Math.min(1, 3 - 2 * Math.abs(distance)))
-        card.style.pointerEvents = visibility ? '' : 'none'
+        card.hidden = !visibility
+        if (!visibility) return
+        // A pair slides between two stops. Keep each neighbour on its
+        // own side so the faces stay distinct even halfway through a drag.
+        const side = count === 2 ? (i === 0 ? -depth : depth) : Math.sin(step * distance) * radius
         card.style.opacity = String((1 - depth * 0.28) * visibility)
         card.style.zIndex = String(Math.round(100 - depth * 90))
         card.style.transform = `translate(-50%,-50%) translateX(${side * s.spacing}px) perspective(800px) rotateY(${-22 * side}deg) scale(${1 - depth * 0.15})`
       })
     }
     const resize = new ResizeObserver(([entry]) => {
-      s.spacing = Math.min(174, entry.contentRect.width * 0.42)
+      s.spacing = Math.min(174, Math.max(152, entry.contentRect.width * 0.44))
       previous = Infinity
       render()
     })
@@ -258,18 +262,19 @@ export function Skills() {
         return
       }
       const dt = Math.min(50, elapsed)
-      if (root.querySelector('.skill-evidence:focus-within')) return
+      if (!s.manual && (motionPaused.current || count === 1)) return
+      const focused = document.activeElement
+      if (focused?.closest('.skill-evidence')) return
       if (!s.manual) {
         if (
-          motionPaused.current ||
-          root.querySelector(':focus-visible:not(.play)') ||
-          root.querySelector('.skill-evidence:hover, .skill-face:hover')
+          (root.contains(focused) && focused?.matches(':focus-visible:not(.play, h2)')) ||
+          (fine && root.querySelector('.skill-evidence:hover, .skill-face:hover'))
         )
           return
         if (s.phase === s.target) {
           s.hold -= dt
-          if (s.hold > 0 || count === 1) return
-          s.target++
+          if (s.hold > 0) return
+          s.target = count === 2 ? 1 - s.target : s.target + 1
         }
       }
       s.phase += (s.target - s.phase) * (1 - Math.exp(-dt / 115))
@@ -287,11 +292,22 @@ export function Skills() {
       gsap.ticker.remove(tick)
       Object.assign(s, rotation(wrap(Math.round(s.phase), count)))
     }
-  }, [grid, category, count, selection])
+  }, [grid, category, count, selection, fine])
+
+  function toggleGrid() {
+    // A manual step is a selection even if the grid interrupts its first frame.
+    const s = motion.current
+    if (!grid && s.manual) {
+      const index = wrap(s.target, count)
+      setFront(index)
+      setSelection({ category, index })
+    }
+    setAll(!all)
+  }
 
   function settle(target: number) {
     const s = motion.current
-    s.target = target
+    s.target = count === 2 ? wrap(target, count) : target
     s.manual = true
     setPaused(true)
     announce(label(names[wrap(target, count)]))
@@ -323,7 +339,7 @@ export function Skills() {
       <div className="section-top">
         <h2 tabIndex={-1}>Skills.</h2>
         {!reduced && (
-          <button className="inline-link" onClick={() => setAll(!all)}>
+          <button className="inline-link" onClick={toggleGrid}>
             {all ? <Orbit size={18} /> : <LayoutGrid size={18} />}
             {all ? 'Show orbit' : 'Show all skills'}
           </button>
@@ -406,7 +422,11 @@ export function Skills() {
                 s.dragging = true
                 event.currentTarget.setPointerCapture(event.pointerId)
               }
-              s.phase = s.startPhase + dx / s.spacing
+              const offset = dx / s.spacing
+              s.phase =
+                count === 2
+                  ? Math.max(0, Math.min(1, s.startPhase + offset))
+                  : s.startPhase + offset
             }}
             onPointerLeave={(event) => {
               if (!motion.current.dragging) release(event)

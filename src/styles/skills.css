@@ -2,11 +2,13 @@
   --skill-face: rgb(43 45 66 / 5%);
   --skill-rim: rgb(43 45 66 / 18%);
   --skill-glint: rgb(255 255 255 / 80%);
+  --skill-shadow: rgb(43 45 66 / 6%);
 }
 [data-theme='dark'] #skills {
   --skill-face: rgb(237 242 244 / 6%);
   --skill-rim: rgb(237 242 244 / 21%);
   --skill-glint: rgb(237 242 244 / 13%);
+  --skill-shadow: rgb(0 0 0 / 24%);
 }
 #skills .section-top {
   align-items: center;
@@ -102,10 +104,12 @@
   gap: 15px;
   padding: 14px;
   text-align: center;
-  background: var(--skill-face);
+  background: linear-gradient(155deg, var(--clear), transparent 48%), var(--skill-face);
   border: 1px solid var(--skill-rim);
   border-radius: 18px;
-  box-shadow: inset 0 1px 0 var(--skill-glint);
+  box-shadow:
+    inset 0 1px 0 var(--skill-glint),
+    0 6px 16px -6px var(--skill-shadow);
   opacity: 0;
 }
 .skill-face .skill-mark {
@@ -167,7 +171,6 @@
   padding: 24px;
   border-radius: 18px;
   border: 1px solid var(--skill-rim);
-  background: var(--skill-face);
   scroll-margin-top: 90px;
 }
 .skills-grid h3 {
