@@ -29,6 +29,9 @@ test('deep links, project dialogs, focus, history, real files', async ({ page, r
     await page.keyboard.press('Escape')
     await expect(dialog).not.toBeVisible()
     await expect(button).toBeFocused()
+    // The next keyboard activation must follow the dialog close event and its view transition.
+    await expect(dialog.locator('h2')).toHaveCount(0)
+    await page.evaluate(() => document.activeViewTransition?.finished)
   }
   await page.locator('nav[aria-label="Main"] a[href="#about"]').click()
   await expect(page.locator('#about h2')).toBeFocused()
