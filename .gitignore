@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+
+# Production builds
+dist/
+dist-ssr/
+
+# Environment variables
+.env*
+!.env.example
+
+# Testing
+test-results/
+playwright-report/
+coverage/
+
+# Development reviews
+review/
+
+# Development cache
+.impeccable/hook.cache.json
+
+# Logs
+*.log
+npm-debug.log*
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Editor settings
+.vscode/
+.idea/
+
+# Vite cache
+.vite/
+
+# TypeScript cache
+*.tsbuildinfo

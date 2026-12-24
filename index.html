@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Piyush Rathod — Python &amp; AI Projects</title>
+    <meta
+      name="description"
+      content="Computer Engineering student in Gujarat building Python tools, AI agents and web applications."
+    />
+    <link rel="icon" href="/pr.svg" />
+    <link rel="preload" as="image" href="/images/knot.webp" />
+    <script>
+      let theme
+      try {
+        theme = localStorage.getItem('theme')
+      } catch {}
+      document.documentElement.dataset.theme = ['dark', 'light'].includes(theme)
+        ? theme
+        : matchMedia('(prefers-color-scheme: dark)').matches
+          ? 'dark'
+          : 'light'
+    </script>
+    <style>
+      html {
+        background: #edf2f4;
+        color: #202127;
+      }
+      html[data-theme='dark'] {
+        background: #101013;
+        color: #edf2f4;
+      }
+      #fallback {
+        visibility: hidden;
+        animation: show 0s 3s forwards;
+      }
+      @keyframes show {
+        to {
+          visibility: visible;
+        }
+      }
+    </style>
+    <noscript
+      ><style>
+        #fallback {
+          visibility: visible;
+        }
+      </style></noscript
+    >
+  </head>
+  <body>
+    <div id="root">
+      <main id="fallback" style="padding: 10vw">
+        <h1>Piyush Rathod</h1>
+        <p>Computer Engineering student · Python &amp; AI</p>
+        <a style="color: inherit" href="mailto:piyushrathod8204@gmail.com">Email Piyush</a> ·
+        <a style="color: inherit" href="/Piyush-Rathod.pdf">View résumé</a>
+      </main>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

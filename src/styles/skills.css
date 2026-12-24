@@ -1,0 +1,389 @@
+#skills {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(32px, 3.6vw, 58px) 0 54px;
+  --glass: rgb(245 248 251 /0.69);
+  --rim: #fff;
+  --low: #75808f80;
+  --beam: #8392a04d;
+  background: var(--canvas);
+}
+[data-theme='dark'] #skills {
+  --glass: rgb(28 29 34 /0.75);
+  --low: #08090ab8;
+  --beam: #b6c2d16e;
+  background: #101115;
+  color: #f7f7f7;
+}
+#skills:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+#skills .section-top {
+  align-items: center;
+  margin-bottom: clamp(20px, 2vw, 32px);
+}
+#skills h2 {
+  font-size: clamp(64px, 7.3vw, 116px);
+  line-height: 1;
+}
+.core-stack {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 3.2vw, 52px);
+  flex-wrap: wrap;
+}
+.core-stack > span {
+  font:
+    600 12px Inter,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.23em;
+  border-right: 1px solid var(--edge);
+  padding-right: 2vw;
+}
+.core-stack button,
+.skill-evidence button {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.core-stack button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 13px;
+}
+.skill-mark {
+  width: 1.25em;
+  height: 1.25em;
+  object-fit: contain;
+  flex: none;
+}
+.core-stack .skill-mark {
+  width: 27px;
+  height: 27px;
+}
+#skills .orbit {
+  height: clamp(455px, 35.3vw, 560px);
+  margin-top: 12px;
+  perspective: none;
+}
+#skills .orbit:before {
+  inset: 14% 1.7% 6%;
+  transform: none;
+  border-color: #a99a8d;
+  box-shadow: 0 1px 6px #baae9e44;
+}
+#skills :is(.orbit, .skills-grid) > li {
+  border-radius: clamp(26px, 2.4vw, 38px);
+  padding: clamp(24px, 3.15vw, 50px);
+  border: 1px solid #a4a5a8;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background:
+    linear-gradient(128deg, #ffffff1d, transparent 28%, #ffffff08 48%, transparent 68%, #ffffff12),
+    var(--glass);
+  backdrop-filter: blur(17px);
+  -webkit-backdrop-filter: blur(17px);
+  box-shadow:
+    inset 2px 2px 3px #ffffff8a,
+    inset -2px -3px 6px #cdd0dc55,
+    inset 0 -14px 20px -14px #dce2eb8a,
+    0 18px 40px -15px var(--low);
+  position: relative;
+}
+#skills .orbit > li {
+  position: absolute;
+  width: clamp(345px, 33.3vw, 528px);
+  height: clamp(360px, 29.64vw, 470px);
+  pointer-events: auto;
+}
+#skills :is(.orbit, .skills-grid) > li:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(
+    137deg,
+    white,
+    transparent 20%,
+    #ffffff65 55%,
+    transparent 75%,
+    white
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 1;
+  pointer-events: none;
+}
+#skills h3 {
+  font-family: var(--serif);
+  font-size: clamp(34px, 3.55vw, 57px);
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+  margin: clamp(18px, 2.2vw, 35px) 0 20px;
+}
+#skills .label {
+  font-size: 15px;
+}
+#skills li > ul {
+  gap: 9px 12px;
+  align-items: center;
+}
+#skills li > ul > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 100px;
+  border: 1px solid var(--rule);
+  background: #8888880a;
+  padding: 7px 15px;
+  line-height: 1.25;
+  font-size: clamp(14px, 1.05vw, 17px);
+  color: inherit;
+}
+#skills .primary-skill {
+  margin-right: 35%;
+  font-size: clamp(17px, 1.4vw, 22px);
+  font-weight: 650;
+  padding: 10px 20px;
+}
+.primary-skill span {
+  border-left: 1px solid var(--edge);
+  padding-left: 15px;
+  margin-left: 6px;
+  font-size: 14px;
+  font-weight: 450;
+}
+.primary-skill .skill-mark {
+  width: 1.65em;
+  height: 1.65em;
+}
+.skill-evidence {
+  border-top: 1px solid var(--edge);
+  margin-top: 22px;
+  padding-top: 14px;
+  font-size: clamp(14px, 1.1vw, 17px);
+}
+.skill-evidence > span {
+  display: block;
+  font-size: 0.9em;
+}
+.skill-evidence > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.skill-evidence button {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  gap: 4px;
+  text-align: left;
+}
+#skills .controls {
+  padding-top: 16px;
+}
+#skills .controls button {
+  min-height: 50px;
+  box-shadow: inset 0 1px 2px #ffffff40;
+}
+#skills .controls .play {
+  min-width: 136px;
+}
+#skills .skills-grid {
+  margin-top: 32px;
+}
+#skills .skills-grid > li {
+  justify-content: flex-start;
+  padding: 26px;
+}
+#skills .skills-grid h3 {
+  font-size: 32px;
+}
+@media (max-width: 900px) {
+  #skills .orbit > li {
+    width: min(90vw, 430px);
+    height: 400px;
+  }
+  .core-stack {
+    gap: 4px 18px;
+  }
+  .core-stack button {
+    gap: 7px;
+  }
+  .core-stack .skill-mark {
+    width: 20px;
+    height: 20px;
+  }
+}
+@media (max-width: 540px) {
+  #skills .section-top {
+    flex-wrap: nowrap;
+  }
+  #skills h2 {
+    font-size: 62px;
+  }
+  .core-stack > span {
+    width: 100%;
+    border: 0;
+  }
+  .core-stack {
+    column-gap: 14px;
+  }
+  .core-stack button {
+    font-size: 14px;
+  }
+  #skills .orbit > li {
+    padding: 22px;
+    height: 410px;
+  }
+  #skills .primary-skill {
+    margin-right: 20%;
+  }
+  #skills .orbit {
+    height: 452px;
+  }
+  .skill-evidence {
+    margin-top: 16px;
+  }
+  .skill-evidence > div {
+    gap: 0 10px;
+  }
+}
+#skills .orbit {
+  perspective: none;
+  margin-top: 6px;
+}
+#skills .orbit:before {
+  inset: 23% 1.7% 12%;
+}
+#skills .deck {
+  position: relative;
+  isolation: isolate;
+}
+#skills .orbit > li:not(.skill-front) > ul {
+  max-width: 380px;
+}
+#skills .orbit > li:not(.skill-front) > ul > li {
+  font-size: 19px;
+  padding: 9px 16px;
+}
+#skills .orbit > li:not(.skill-front):before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(ellipse 85% 22% at 10% 100%, #fff2, transparent);
+}
+@media (hover: hover) {
+  #skills .skill-evidence button:hover,
+  #skills .core-stack button:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+@supports not (mask-composite: exclude) {
+  #skills :is(.orbit, .skills-grid) > li:after {
+    display: none;
+  }
+}
+#skills:before {
+  inset: 0;
+  transform: none;
+  filter: none;
+  background: url('/skill-icons/studio.webp') center top / 100% min(100%, 960px) no-repeat;
+  mix-blend-mode: luminosity;
+  opacity: 0.12;
+}
+[data-theme='dark'] #skills:before {
+  mix-blend-mode: normal;
+  opacity: 1;
+}
+[data-theme='dark'] #skills {
+  --glass: rgb(27 29 34 /0.64);
+}
+#skills .orbit > li {
+  background-image:
+    radial-gradient(ellipse 85% 40% at -8% -15%, #ffffff59, transparent),
+    radial-gradient(ellipse 90% 28% at 88% 110%, #c0c9da39, transparent),
+    linear-gradient(128deg, #cfd9fa0d, transparent 31%, #c0c7d70c 51%, transparent 74%);
+}
+#skills .orbit > li:not(.skill-front) h3 {
+  font-size: clamp(36px, 3.9vw, 62px);
+}
+#skills .skill-front .selected-skill {
+  border-color: var(--edge);
+  font-weight: 650;
+}
+
+@media (min-width: 1100px) {
+  #skills .section-top,
+  .core-stack {
+    width: min(84.2%, 1440px);
+  }
+  #skills h2 {
+    letter-spacing: -0.035em;
+    transform: scaleX(1.09);
+    transform-origin: left center;
+  }
+  #skills .orbit h3 {
+    letter-spacing: -0.035em;
+    transform: scaleX(1.1);
+    transform-origin: left center;
+  }
+  .core-stack button {
+    font-size: 18px;
+  }
+  #skills .orbit .primary-skill {
+    padding: 10px 25px;
+    font-size: 23px;
+    gap: 14px;
+  }
+  #skills .orbit li > ul > li:not(.primary-skill) {
+    padding: 9px 18px;
+  }
+  #skills .controls {
+    gap: 26px;
+  }
+  #skills .controls .icon {
+    width: 52px;
+  }
+}
+#skills .orbit > li:after {
+  background: conic-gradient(
+    from 0deg,
+    #ffffff30,
+    #fff9 48deg,
+    transparent 72deg,
+    #fff8 115deg,
+    #fff 162deg,
+    transparent 189deg,
+    #fff8 246deg,
+    transparent 277deg,
+    #fff 328deg,
+    #ffffff30
+  );
+  padding: 1.3px;
+}
+#skills .orbit > li {
+  box-shadow:
+    inset 1px 1px 2px #ffffff70,
+    inset -2px -4px 13px #b3bace30,
+    inset 0 -17px 22px -18px #dce2eb96,
+    0 18px 40px -15px var(--low);
+}
+/* The studio map supplies soft transmission during motion. Restore live blur at rest. */
+#skills .orbit[data-moving] > li {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background-color: color-mix(in srgb, var(--glass) 46%, var(--canvas));
+}

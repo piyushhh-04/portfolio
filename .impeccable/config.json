@@ -1,0 +1,20 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-12-23T15:31:45.334Z",
+        "reason": "The user requested an exact match to their hello_intro.html reference, which specifies Geist for the four-pillar greeting."
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-23T15:31:45.349Z",
+        "reason": "The existing portfolio documents Inter as its locally hosted body typeface paired with Source Serif 4. The intro replacement preserves that established typography."
+      }
+    ]
+  }
+}
