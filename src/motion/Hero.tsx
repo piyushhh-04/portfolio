@@ -79,6 +79,8 @@ export function Hero() {
       lens.style.opacity = String(1 - align)
       ring.style.opacity = String(content)
       art.style.opacity = String(1 - fade)
+      // Skip the covered artwork and inset border, retaining the outer rim and shadow.
+      lens.classList.toggle('covered', fade === 1)
       // A single live gallery. Compensate for remaining travel until its natural position reaches the top.
       // Zoom out from the actual first diagram, moving the crop back to the grid origin.
       const zoom = smooth((p - 0.23) / 0.5)
@@ -159,6 +161,7 @@ export function Hero() {
     return () => {
       observer.disconnect()
       shader?.dispose()
+      lens.classList.remove('covered')
       document.removeEventListener('focusin', focus)
       window.removeEventListener('scroll', update)
       for (const el of [gallery, copy, base, lens, stage, ring, art, bevel])

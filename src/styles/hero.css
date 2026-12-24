@@ -199,6 +199,10 @@ h1 b:after {
   pointer-events: none;
   mask-image: linear-gradient(125deg, black, transparent 43%, black);
 }
+.lens.covered::before,
+.lens.covered .art {
+  visibility: hidden;
+}
 .art {
   position: absolute;
   inset: 0;

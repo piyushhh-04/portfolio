@@ -88,6 +88,7 @@ test('reversible glass, anchors and orbit', async ({ page }) => {
     await page.evaluate((y) => window.scrollTo(0, y), (end * p) / 100)
     await page.waitForTimeout(200)
     await page.screenshot({ path: out + '/glass' + p + '.png' })
+    await expect(page.locator('.lens .art')).toHaveCSS('visibility', p >= 15 ? 'hidden' : 'visible')
     if (p >= 95) await expect(page.locator('.gallery-surface')).toHaveCSS('pointer-events', 'auto')
   }
   await page.mouse.wheel(0, 400)
