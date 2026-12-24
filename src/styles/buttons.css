@@ -294,6 +294,8 @@
     inset 4px 3px 10px #fff3,
     0 1px 6px #0003;
 }
+.metal[data-offscreen]:before,
+.metal[data-offscreen] i:before,
 .metal:disabled:before,
 .metal:disabled i:before {
   animation-play-state: paused;

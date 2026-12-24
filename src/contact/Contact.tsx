@@ -15,6 +15,18 @@ export function MessageForm({
   const [errors, setErrors] = useState<Partial<Message>>({}),
     [status, setStatus] = useState(''),
     [pending, setPending] = useState(false)
+  const submitButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const button = submitButton.current
+    if (!button || typeof IntersectionObserver === 'undefined') return
+    // Both animated conic gradients otherwise repaint even far outside the viewport.
+    const observer = new IntersectionObserver(([entry]) => {
+      button.toggleAttribute('data-offscreen', !entry.isIntersecting)
+    })
+    observer.observe(button)
+    return () => observer.disconnect()
+  }, [])
+
   const active = useRef<AbortController | null>(null)
   useEffect(() => () => active.current?.abort(), [])
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -110,7 +122,7 @@ export function MessageForm({
           </div>
         )
       })}
-      <button className="metal precise" disabled={pending}>
+      <button ref={submitButton} className="metal precise" disabled={pending}>
         <i>
           <Send size={17} />
         </i>

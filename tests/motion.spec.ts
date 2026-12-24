@@ -215,3 +215,21 @@ test('200 percent equivalent reflow', async ({ browser }) => {
   }
   await page.close()
 })
+
+test('contact button pauses both highlights outside the viewport and resumes on return', async ({
+  page,
+}) => {
+  await page.goto('/#skills')
+  const button = page.locator('.metal')
+  const highlights = () =>
+    button.evaluate((el) =>
+      [el, el.querySelector('i')!].map(
+        (node) => getComputedStyle(node, '::before').animationPlayState,
+      ),
+    )
+  await expect.poll(highlights).toEqual(['paused', 'paused'])
+  await button.scrollIntoViewIfNeeded()
+  await expect.poll(highlights).toEqual(['running', 'running'])
+  await page.locator('#skills h2').scrollIntoViewIfNeeded()
+  await expect.poll(highlights).toEqual(['paused', 'paused'])
+})
