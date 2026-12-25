@@ -1,6 +1,7 @@
-import { useState } from 'react'
-import { Camera, Mail, MessageCircleMore } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, Camera, Mail, MessageCircleMore } from 'lucide-react'
 import { profile } from '../data/profile'
+import { publicHome } from './publicHome'
 import './social.css'
 
 const links = [
@@ -23,6 +24,43 @@ const links = [
 export function SocialLinks() {
   const [hover, setHover] = useState('')
   const [focus, setFocus] = useState('')
+  const [status, setStatus] = useState('')
+  const [manual, setManual] = useState('')
+  const reset = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const attempt = useRef(0)
+  useEffect(
+    () => () => {
+      attempt.current++
+      clearTimeout(reset.current)
+    },
+    [],
+  )
+  async function copyHome() {
+    const id = ++attempt.current
+    clearTimeout(reset.current)
+    setManual('')
+    setStatus('')
+    const url = publicHome(
+      import.meta.env.VITE_PUBLIC_SITE_URL ?? '',
+      import.meta.env.BASE_URL,
+      document.baseURI,
+      import.meta.env.VITE_PUBLIC_SITE_HOST ?? '',
+    )
+    if (!url) {
+      setStatus('Public link available after launch.')
+      return
+    }
+    try {
+      await navigator.clipboard.writeText(url)
+      if (id !== attempt.current) return
+      setStatus('Link copied')
+      reset.current = setTimeout(() => setStatus(''), 2000)
+    } catch {
+      if (id !== attempt.current) return
+      setStatus('Select the address to copy it manually.')
+      setManual(url)
+    }
+  }
   const active = hover || focus
   function events(label: string) {
     return {
@@ -72,7 +110,19 @@ export function SocialLinks() {
             {face(label, icon)}
           </a>
         ))}
+        <button type="button" onClick={copyHome} {...events('Copy portfolio link')}>
+          {face('Copy portfolio link', <Link />)}
+        </button>
       </div>
+      <p role="status">{status}</p>
+      {manual && (
+        <input
+          aria-label="Public portfolio address"
+          readOnly
+          value={manual}
+          onFocus={(e) => e.currentTarget.select()}
+        />
+      )}
     </section>
   )
 }

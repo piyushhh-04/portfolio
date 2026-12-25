@@ -39,3 +39,15 @@ test('social names follow pointer and keyboard immediately', async ({ page }) =>
   await page.keyboard.press('Escape')
   await expect(row.locator('.social-label:visible')).toHaveCount(0)
 })
+
+test('local copy action explains launch state', async ({ page }) => {
+  await page.goto('/#contact')
+  const button = page.getByRole('button', { name: 'Copy portfolio link' })
+  await button.focus()
+  await page.keyboard.press('Space')
+  await expect(page.getByText('Public link available after launch.')).toBeVisible()
+  await button
+    .locator('..')
+    .locator('..')
+    .screenshot({ path: evidence + 'copy-local.png' })
+})
