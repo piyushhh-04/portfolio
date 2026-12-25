@@ -15,7 +15,14 @@ const links = [
       />
     </svg>,
   ],
-  ['LinkedIn', profile.linkedin, <b>in</b>],
+  [
+    'LinkedIn',
+    profile.linkedin,
+    <svg viewBox="0 0 24 24" fill="currentColor">
+      <circle cx="5" cy="5" r="2" />
+      <path d="M3 9h4v12H3zm7 0h4v1.5C16 7.5 21 8 21 14v7h-4v-7c0-3-3-3-3 0v7h-4z" />
+    </svg>,
+  ],
   ['Email', profile.mailto, <Mail />],
   ['WhatsApp', profile.whatsapp, <MessageCircleMore />],
   ['Instagram', profile.instagram, <Camera />],
@@ -61,6 +68,17 @@ export function SocialLinks() {
       setManual(url)
     }
   }
+  useEffect(() => {
+    if (!hover && !focus) return
+    function dismiss(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setHover('')
+        setFocus('')
+      }
+    }
+    document.addEventListener('keydown', dismiss)
+    return () => document.removeEventListener('keydown', dismiss)
+  }, [hover, focus])
   const active = hover || focus
   function events(label: string) {
     return {
@@ -90,15 +108,7 @@ export function SocialLinks() {
   return (
     <section aria-label="Connect" className="social">
       <h3>Connect</h3>
-      <div
-        className="social-row"
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') {
-            setHover('')
-            setFocus('')
-          }
-        }}
-      >
+      <div className="social-row">
         {links.map(([label, href, icon]) => (
           <a
             key={label}

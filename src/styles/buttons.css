@@ -119,23 +119,47 @@
   y: 1.5px;
   width: calc(100% - 3px);
   height: calc(100% - 3px);
-  rx: 100px;
+  rx: 26.5px;
+  ry: 26.5px;
   fill: none;
   stroke-width: 2px;
   stroke-linecap: round;
   animation: halo-lap 2.5s linear infinite;
 }
-@keyframes halo-turn {to {transform: rotate(1turn)}}
-@keyframes halo-lap {to {stroke-dashoffset: -100}}
-.explore-halo:focus-visible {--rim-light: 1; --disc-light: .12}
-@media (hover:hover) and (pointer:fine) {
-  .explore-halo:hover {--rim-light: 1; --disc-light: .12}
+@keyframes halo-turn {
+  to {
+    transform: rotate(1turn);
+  }
 }
-.explore-halo:active i {scale: .96}
-.explore-halo:not([data-visible]) rect {animation-play-state: paused}
-.explore-halo:not([data-visible]) i::before {animation-play-state: paused}
+@keyframes halo-lap {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+.explore-halo:focus-visible {
+  --rim-light: 1;
+  --disc-light: 0.12;
+}
+@media (hover: hover) and (pointer: fine) {
+  .explore-halo:hover {
+    --rim-light: 1;
+    --disc-light: 0.12;
+  }
+}
+.explore-halo:active i {
+  scale: 0.96;
+}
+.explore-halo:not([data-visible]) rect {
+  animation-play-state: paused;
+}
+.explore-halo:not([data-visible]) i::before {
+  animation-play-state: paused;
+}
 @media (prefers-reduced-motion: reduce) {
-  .explore-halo i::before, .pill-track rect {animation: none}
+  .explore-halo i::before,
+  .pill-track rect {
+    animation: none;
+  }
 }
 .venom {
   position: relative;
@@ -302,6 +326,10 @@
   }
 }
 @media (max-width: 699px) {
+  .pill-track rect {
+    rx: 23.5px;
+    ry: 23.5px;
+  }
   .explore-halo {
     min-height: 52px;
     font-size: 15px;
