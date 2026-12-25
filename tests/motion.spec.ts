@@ -94,7 +94,7 @@ test('reversible glass, anchors and orbit', async ({ page }) => {
   await page.mouse.wheel(0, 400)
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(130)
   await page.keyboard.press('Home')
-  await page.locator('.camo').click()
+  await page.locator('.explore-halo').click()
   await expect(page.locator('#selected')).toBeFocused()
   await expect(page).toHaveURL(/#projects$/)
   await page.getByRole('link', { name: 'Skills', exact: true }).click()
@@ -150,7 +150,7 @@ test('pointer studies', async ({ page }) => {
     ].entries()) {
       await page.mouse.move(cx, cy, { steps: 9 })
       await page.waitForTimeout(150)
-      if (name === 'camo' && i === 0) {
+      if (name === 'explore-halo' && i === 0) {
         await page.waitForTimeout(420)
         await target.screenshot({ path: out + '/fill.png' })
       }
@@ -180,7 +180,7 @@ test('pointer studies', async ({ page }) => {
     }
   }
   await study('.eye', 'eye')
-  await study('.camo', 'camo')
+  await study('.explore-halo', 'explore-halo')
   await study('#home .venom', 'venom')
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   await page.waitForTimeout(450)

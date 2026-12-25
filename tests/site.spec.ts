@@ -124,7 +124,7 @@ test('fallbacks with no storage, fonts or graphics', async ({ page }) => {
   await page.goto('/#home')
   await expect(page.locator('.art canvas')).toHaveCSS('opacity', '0')
   await page.getByRole('switch').click()
-  await page.locator('.camo').click()
+  await page.locator('.explore-halo').click()
   await expect(page.locator('#selected')).toBeFocused()
   await expect(page.locator('.media button').first()).toBeInViewport()
   await page.context().setOffline(true)
