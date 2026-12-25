@@ -23,3 +23,19 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page).toHaveURL(/#projects$/)
   })
 }
+
+test('social names follow pointer and keyboard immediately', async ({ page }) => {
+  await page.goto('/#contact')
+  const row = page.locator('.social-row')
+  for (const label of ['GitHub', 'LinkedIn', 'Email', 'WhatsApp', 'Instagram']) {
+    const link = row.getByRole('link', { name: label, exact: true })
+    await link.hover()
+    expect(await row.locator('.social-label:visible').allTextContents()).toEqual([label])
+    if (label === 'WhatsApp') await page.screenshot({ path: evidence + 'social-hover.png' })
+  }
+  await row.getByLabel('Email', { exact: true }).focus()
+  await page.keyboard.press('Tab')
+  await expect(row.locator('.social-label:visible')).toHaveText('WhatsApp')
+  await page.keyboard.press('Escape')
+  await expect(row.locator('.social-label:visible')).toHaveCount(0)
+})

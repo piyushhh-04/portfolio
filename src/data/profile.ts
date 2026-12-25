@@ -8,7 +8,9 @@ export const profile = {
   mailto: 'mailto:' + email,
   tel: 'tel:' + phone.replace(/ /g, ''),
   github: 'https://github.com/piyushhh-04',
-  linkedin: 'https://www.linkedin.com/in/piyushrathod-dev',
+  linkedin: 'https://www.linkedin.com/in/piyushrathod-dev/',
+  whatsapp: 'https://wa.me/919265704259?s=t',
+  instagram: 'https://www.instagram.com/piyuxhhhhh.____?knvt=OWwxa2thYnRvOXgx',
   resume: '/Piyush-Rathod.pdf',
   portrait: { src: '/images/piyush.webp', alt: 'Piyush Rathod' } as Portrait | null,
   role: {

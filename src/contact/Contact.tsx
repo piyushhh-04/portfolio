@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Mail, Phone, CodeXml, BriefcaseBusiness, Copy, ArrowUpRight, Send } from 'lucide-react'
+import { Mail, Phone, Copy, ArrowUpRight, Send } from 'lucide-react'
 import { profile } from '../data/profile'
+import { SocialLinks } from './SocialLinks'
 import { Venom } from '../components/Venom'
 import { keys, fields, limits, validate, body, type Message } from './message'
 export function MessageForm({
@@ -135,8 +136,6 @@ export function MessageForm({
 const routes = [
   [Mail, 'Email', profile.mailto, profile.email],
   [Phone, 'Phone', profile.tel, profile.phone],
-  [CodeXml, 'GitHub', profile.github, 'piyushhh-04'],
-  [BriefcaseBusiness, 'LinkedIn', profile.linkedin, 'piyushrathod-dev'],
 ] as const
 export function Contact() {
   const [notice, setNotice] = useState('')
@@ -157,7 +156,7 @@ export function Contact() {
       <div className="contact-grid">
         <div className="routes">
           {routes.map(([Icon, label, href, text], i) => (
-            <div key={label}>
+            <div className="contact-route" key={label}>
               <a href={href} target={i >= 2 ? '_blank' : undefined} rel="noopener">
                 <Icon size={21} strokeWidth={1.5} />
                 <span>
@@ -174,6 +173,7 @@ export function Contact() {
             </div>
           ))}
           <p role="status">{notice}</p>
+          <SocialLinks />
           <Venom />
         </div>
         <MessageForm />

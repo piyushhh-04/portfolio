@@ -396,16 +396,16 @@ details[open] svg {
   grid-column: span 5;
   align-self: center;
 }
-.routes > div,
-.routes a:not(.venom) {
+.contact-route,
+.contact-route a {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.routes > div {
+.contact-route {
   border-bottom: 1px solid var(--rule);
 }
-.routes a:not(.venom) {
+.contact-route a {
   flex: 1;
   min-width: 0;
   gap: 16px;
@@ -415,7 +415,7 @@ details[open] svg {
   letter-spacing: -0.025em;
   user-select: text;
 }
-.routes a span {
+.contact-route a span {
   flex: 1;
 }
 .routes small {
@@ -548,7 +548,7 @@ footer {
   #contact > p {
     margin-bottom: 24px;
   }
-  .routes a:not(.venom) {
+  .contact-route a {
     gap: 8px;
     font-size: 15px;
   }
