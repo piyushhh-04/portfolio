@@ -1,4 +1,4 @@
-import { StrictMode, useLayoutEffect } from 'react'
+import { StrictMode, useLayoutEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowUp } from 'lucide-react'
 import gsap from 'gsap'
@@ -17,6 +17,7 @@ import './styles/hero.css'
 import './styles/sections.css'
 import './styles/buttons.css'
 function App() {
+  const [introReady, setIntroReady] = useState(false)
   const { reduced } = useMotion()
   useLayoutEffect(() => {
     if (reduced) return
@@ -43,12 +44,12 @@ function App() {
   }, [reduced])
   return (
     <>
-      <Intro />
+      <Intro onReady={setIntroReady} />
       <div id="site">
         <a className="skip" href="#projects">
           Skip to projects
         </a>
-        <Header />
+        <Header introReady={introReady} />
         <main>
           <ProjectProvider>
             <div className="showcase">

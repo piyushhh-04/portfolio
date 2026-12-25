@@ -1,3 +1,4 @@
+import { HeaderPortrait } from './HeaderPortrait'
 import { useLayoutEffect, useState, useRef } from 'react'
 import { Menu, X, MonitorCog } from 'lucide-react'
 import gsap from 'gsap'
@@ -112,7 +113,7 @@ function Eye() {
     </div>
   )
 }
-export function Header() {
+export function Header({ introReady }: { introReady: boolean }) {
   const { lock, unlock, reduced } = useMotion()
   const menu = useRef<HTMLDialogElement>(null),
     header = useRef<HTMLElement>(null)
@@ -185,6 +186,7 @@ export function Header() {
     <header ref={header}>
       <div className="wrap flex items-center justify-between h-full">
         <a className="brand" href="#home" aria-label={profile.name + ' home'}>
+          <HeaderPortrait ready={introReady && !open} />
           {wide ? profile.name : 'PR.'}
         </a>
         <div className="flex items-center">

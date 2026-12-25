@@ -4,7 +4,7 @@ import '@fontsource/geist/latin-500.css'
 import '@fontsource/geist-mono/latin-400.css'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useMotion } from '../motion/Motion'
-export function Intro() {
+export function Intro({ onReady }: { onReady: (ready: boolean) => void }) {
   const { reduced, lock, unlock } = useMotion()
   const [show, setShow] = useState(
     () =>
@@ -16,7 +16,10 @@ export function Intro() {
   )
   const overlay = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    if (!show) return
+    if (!show) {
+      onReady(true)
+      return
+    }
     if (reduced) {
       setShow(false)
       return
@@ -44,7 +47,7 @@ export function Intro() {
       unlock('intro')
       ScrollTrigger.refresh()
     }
-  }, [lock, unlock, reduced, show])
+  }, [lock, unlock, reduced, show, onReady])
   return show ? (
     <div className="curtains" ref={overlay} aria-hidden="true">
       {Array.from('Hey!', (letter, i) => (

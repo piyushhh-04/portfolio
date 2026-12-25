@@ -51,3 +51,62 @@ test('local copy action explains launch state', async ({ page }) => {
     .locator('..')
     .screenshot({ path: evidence + 'copy-local.png' })
 })
+
+test('portrait greeting follows intro release once per tab', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#site')).toHaveJSProperty('inert', true)
+  await expect(page.locator('.welcome')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  const cloud = page.locator('.brand .header-portrait .welcome')
+  await expect(cloud).toHaveText('Welcome 😊')
+  await page.waitForTimeout(450)
+  await page.screenshot({ path: evidence + 'welcome.png' })
+  await expect(cloud).toHaveCount(0)
+  await page.reload()
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(650)
+  await expect(cloud).toHaveCount(0)
+})
+test('contact arrival waits until home and menu cancels welcome', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/#contact')
+  await page.waitForTimeout(500)
+  await expect(page.locator('.welcome')).toHaveCount(0)
+  await page.locator('.brand').click()
+  await expect(page.locator('.welcome-cloud')).toBeVisible()
+  await page.getByLabel('Open menu').click()
+  await expect(page.locator('.welcome')).toHaveCount(0)
+})
+
+for (const width of [1440, 390, 320])
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test('integrated layout ' + width + ' ' + colorScheme, async ({ browser }) => {
+      const page = await browser.newPage({
+        viewport: { width, height: width === 1440 ? 900 : 844 },
+        hasTouch: width < 500,
+        colorScheme,
+        reducedMotion: 'reduce',
+      })
+      await page.goto('/#home')
+      await expect(page.locator('.welcome-cloud')).toBeVisible()
+      await page.screenshot({ path: evidence + width + '-' + colorScheme + '-home.png' })
+      const explore = page.getByRole('link', { name: 'Explore projects' })
+      if (width < 500) await explore.tap()
+      else await explore.click()
+      await expect(page).toHaveURL(/#projects$/)
+      await page.goto('/#contact')
+      const row = page.locator('.social-row')
+      await row.scrollIntoViewIfNeeded()
+      await expect(row.locator('a')).toHaveCount(5)
+      if (width < 500) await expect(row.locator('.social-label:visible')).toHaveCount(6)
+      else await row.getByLabel('WhatsApp').hover()
+      await page.waitForTimeout(200)
+      await page.screenshot({ path: evidence + width + '-' + colorScheme + '-contact.png' })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      expect(
+        await page.locator('.venom').evaluateAll((els) => els.map((el) => el.getAttribute('href'))),
+      ).toEqual(['/Piyush-Rathod.pdf', '/Piyush-Rathod.pdf'])
+      await page.close()
+    })
+  }
