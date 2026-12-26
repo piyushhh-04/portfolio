@@ -8,13 +8,21 @@ test('gallery review, static skills, certificate absence and usable contact rout
   test.skip(browserName !== 'chromium')
   mkdirSync(out, { recursive: true })
   const problems: string[] = []
+  const contributions = 'https://github-contributions-api.jogruber.de/v4/piyushhh-04?y=last'
+  await page.route(contributions, (route) =>
+    route.fulfill({ json: { contributions: [{ date: '2026-07-10', count: 17, level: 4 }] } }),
+  )
   page.on('pageerror', (e) => problems.push(e.message))
   page.on('console', (m) => {
     if (['warning', 'error'].includes(m.type()) && !m.text().includes('WebGL'))
       problems.push(m.text())
   })
   page.on('response', (r) => {
-    if (r.status() >= 400 || !r.url().startsWith('http://127.0.0.1:4173')) problems.push(r.url())
+    if (
+      r.status() >= 400 ||
+      (!r.url().startsWith('http://127.0.0.1:4173/') && r.url() !== contributions)
+    )
+      problems.push(r.url())
   })
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/#projects')

@@ -10,6 +10,7 @@ import { Intro } from './components/Intro'
 import { Projects, ProjectProvider } from './sections/Projects'
 import { About, Background } from './sections/Background'
 import { Skills } from './sections/Skills'
+import GithubSection from './components/GithubSection'
 import { Contact } from './contact/Contact'
 import { profile } from './data/profile'
 import './styles/tokens.css'
@@ -59,6 +60,7 @@ function App() {
             <About />
             <Skills />
             <Background />
+            <GithubSection />
             <Contact />
           </ProjectProvider>
         </main>

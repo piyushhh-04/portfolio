@@ -131,26 +131,6 @@ export function Background() {
           </div>
         ))}
       </section>
-      <section id="github" className="wrap chapter">
-        <div className="section-top">
-          <h2 tabIndex={-1}>
-            On <em>GitHub.</em>
-          </h2>
-          <a href={profile.github} className="inline-link" target="_blank" rel="noopener">
-            @piyushhh-04 <ArrowUpRight size={18} />
-          </a>
-        </div>
-        <div className="repos">
-          {[projects[0], projects[1], projects[4]].map((p) => (
-            <a key={p.slug} href={p.repo} target="_blank" rel="noopener">
-              <span className="label">{p.tags[0]}</span>
-              <span>
-                {p.title} <ArrowUpRight />
-              </span>
-            </a>
-          ))}
-        </div>
-      </section>
     </>
   )
 }
