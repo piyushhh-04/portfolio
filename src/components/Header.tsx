@@ -1,4 +1,5 @@
 import { HeaderPortrait } from './HeaderPortrait'
+import WelcomeBubble from './WelcomeBubble'
 import { useLayoutEffect, useState, useRef } from 'react'
 import { Menu, X, MonitorCog } from 'lucide-react'
 import gsap from 'gsap'
@@ -185,10 +186,13 @@ export function Header({ introReady }: { introReady: boolean }) {
   return (
     <header ref={header}>
       <div className="wrap flex items-center justify-between h-full">
-        <a className="brand" href="#home" aria-label={profile.name + ' home'}>
-          <HeaderPortrait ready={introReady && !open} />
-          {wide ? profile.name : 'PR.'}
-        </a>
+        <div className="brand-wrap">
+          <a className="brand" href="#home" aria-label={profile.name + ' home'}>
+            <HeaderPortrait />
+            {wide ? profile.name : 'PR.'}
+          </a>
+          {introReady && !open && !active && <WelcomeBubble />}
+        </div>
         <div className="flex items-center">
           {wide && <nav aria-label="Main">{links}</nav>}
           <Eye />
