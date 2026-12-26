@@ -275,3 +275,6 @@
     opacity: 0;
   }
 }
+[data-theme='dark'] .skill-mark.invert-dark {
+  filter: invert(1);
+}

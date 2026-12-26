@@ -180,3 +180,32 @@ test('narrow evidence and card hints fit without shifting controls', async ({ pa
     expect(box.x + box.width / 2).toBeCloseTo(160, 0)
   }
 })
+
+test('all skills have loaded logos or coloured glyphs in both themes', async ({ page }) => {
+  await page.goto('/#skills')
+  await page.getByText('Show all skills').click()
+  const marks = page.locator('.skills-grid ul .skill-mark')
+  await expect(marks).toHaveCount(skills.flatMap(([, , names]) => names).length)
+  const logos = page.locator('.skills-grid img.skill-mark')
+  await expect(logos).toHaveCount(21)
+  await expect(page.locator('.skills-grid img[src="/skill-icons/html5.svg"]')).toHaveCount(1)
+  await expect(page.locator('.skills-grid img.invert-dark')).toHaveCount(2)
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await logos.evaluateAll((nodes) =>
+      Promise.all(nodes.map((node) => (node as HTMLImageElement).decode())),
+    )
+    for (const name of ['github', 'express'])
+      await expect(page.locator('.skills-grid img[src="/skill-icons/' + name + '.svg"]')).toHaveCSS(
+        'filter',
+        colorScheme === 'dark' ? 'invert(1)' : 'none',
+      )
+    const glyphs = page.locator('.skills-grid svg.skill-mark')
+    await expect(glyphs).toHaveCount(13)
+    expect(
+      await glyphs.evaluateAll((nodes) =>
+        nodes.every((node) => /^#[0-9a-f]{6}$/i.test(node.getAttribute('stroke') ?? '')),
+      ),
+    ).toBe(true)
+  }
+})

@@ -1,39 +1,25 @@
 import { useContext, useRef, useLayoutEffect, useState } from 'react'
 import {
-  ArrowLeft,
-  ArrowRight,
   Pause,
   Play,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
   LayoutGrid,
   Orbit,
   Network,
   Database,
   Cloud,
   Pencil,
-  Sparkles,
   Code2,
-  Atom,
-  Wind,
-  Braces,
-  PanelsTopLeft,
-  Server,
   BrainCircuit,
   Workflow,
-  Leaf,
-  Flame,
-  GitBranch,
-  GitFork,
-  SquareTerminal,
-  Send,
-  FileCheck,
   Cable,
   ListTree,
   Route,
   Boxes,
   Monitor,
-  Terminal,
   type LucideIcon,
-  ArrowUpRight,
 } from 'lucide-react'
 import gsap from 'gsap'
 import { skills, learning } from '../data/skills'
@@ -51,46 +37,50 @@ const shortcuts = [
 ]
 const brands: Record<string, string> = {
   Python: 'python',
-  FastAPI: 'fastapi',
-  PostgreSQL: 'postgresql',
-  Docker: 'docker',
   JavaScript: 'javascript',
+  HTML: 'html5',
+  CSS: 'css3',
+  React: 'react',
+  'Tailwind CSS': 'tailwindcss',
+  Bootstrap: 'bootstrap',
+  FastAPI: 'fastapi',
   'Node.js': 'nodejs',
+  Express: 'express',
+  Gemini: 'gemini',
+  PostgreSQL: 'postgresql',
+  MongoDB: 'mongodb',
+  Firestore: 'firebase',
+  Git: 'git',
+  GitHub: 'github',
+  'VS Code': 'vscode',
+  Docker: 'docker',
+  Linux: 'linux',
+  Postman: 'postman',
+  Pydantic: 'pydantic',
 }
-const glyphs: Record<string, LucideIcon> = {
-  SQL: Database,
-  CSS: Braces,
-  React: Atom,
-  'Tailwind CSS': Wind,
-  Bootstrap: PanelsTopLeft,
-  Express: Server,
-  'REST APIs': Cloud,
-  'AI agents': Network,
-  'prompt writing': Pencil,
-  Groq: BrainCircuit,
-  Gemini: Sparkles,
-  'multi-agent workflows': Workflow,
-  MongoDB: Leaf,
-  Firestore: Flame,
-  Git: GitBranch,
-  GitHub: GitFork,
-  'VS Code': SquareTerminal,
-  Linux: Terminal,
-  Postman: Send,
-  Pydantic: FileCheck,
-  'API integration': Cable,
-  'Data structures': ListTree,
-  algorithms: Route,
-  OOP: Boxes,
-  DBMS: Database,
-  OS: Monitor,
-  networks: Network,
+// These have no official logo here, so each gets its own coloured icon.
+const glyphs: Record<string, [LucideIcon, string]> = {
+  SQL: [Database, '#4f9cf9'],
+  'REST APIs': [Cloud, '#38bdf8'],
+  'AI agents': [Network, '#a78bfa'],
+  'prompt writing': [Pencil, '#fbbf24'],
+  Groq: [BrainCircuit, '#f55036'],
+  'multi-agent workflows': [Workflow, '#f472b6'],
+  'API integration': [Cable, '#2dd4bf'],
+  'Data structures': [ListTree, '#4ade80'],
+  algorithms: [Route, '#fb923c'],
+  OOP: [Boxes, '#c084fc'],
+  DBMS: [Database, '#22d3ee'],
+  OS: [Monitor, '#94a3b8'],
+  networks: [Network, '#60a5fa'],
 }
 function Mark({ name }: { name: string }) {
-  if (brands[name])
-    return <img className="skill-mark" src={'/skill-icons/' + brands[name] + '.svg'} alt="" />
-  const Glyph = glyphs[name] ?? Code2
-  return <Glyph className="skill-mark" aria-hidden="true" strokeWidth={1.5} />
+  if (brands[name]) {
+    const mono = name === 'Express' || name === 'GitHub' ? ' invert-dark' : ''
+    return <img className={'skill-mark' + mono} src={`/skill-icons/${brands[name]}.svg`} alt="" />
+  }
+  const [Glyph, color] = glyphs[name] ?? [Code2, 'currentColor']
+  return <Glyph className="skill-mark" color={color} aria-hidden="true" strokeWidth={1.75} />
 }
 function label(name: string) {
   return name === 'AI agents' ? 'AI Agents' : name[0].toUpperCase() + name.slice(1)
