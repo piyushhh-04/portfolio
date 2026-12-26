@@ -270,6 +270,11 @@
   transform: rotateY(180deg);
   background: linear-gradient(160deg, var(--skill-rim), transparent), var(--canvas);
 }
+/* WebKit can paint both sides of a card when its 3D layers are flattened. */
+.skill-face[aria-hidden='false'] .face-back,
+.skill-face[aria-hidden='true'] .face-front {
+  visibility: hidden;
+}
 .skill-face .skill-mark {
   width: 72px;
   height: 72px;

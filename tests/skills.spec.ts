@@ -10,6 +10,11 @@ test('technology counts, shortcut evidence and stable dialog focus', async ({ pa
   await expect(active).toHaveText('PythonPrimary')
   await expect(section.getByRole('button', { name: /^(Pause|Play)$/ })).toHaveCount(0)
   await expect(active.locator('.face-front')).toHaveCSS('backface-visibility', 'hidden')
+  await expect(active.locator('.face-front')).toBeVisible()
+  await expect(active.locator('.face-back')).toBeHidden()
+  const side = section.locator('.skill-face[aria-hidden=true]').first()
+  await expect(side.locator('.face-front')).toBeHidden()
+  await expect(side.locator('.face-back')).toBeVisible()
   await expect(section.locator('.face-back')).toHaveCount(3)
   await expect(section.locator('.face-back').first()).toBeEmpty()
   for (const [name, , list] of skills) {
@@ -58,6 +63,8 @@ test('keyboard, paired cards, rapid grid switches and reduced motion', async ({
   await expect(section.locator('.skill-face')).toHaveCount(2)
   await section.getByLabel('Next skill').click()
   await expect(active).toHaveText('Linux')
+  await expect(active.locator('.face-front')).toBeVisible()
+  await expect(active.locator('.face-back')).toBeHidden()
   await expect(section.locator('.skill-evidence')).toBeEmpty()
   for (let i = 0; i < 2; i++) {
     await toggle.click()
