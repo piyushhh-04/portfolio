@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { ArrowDown, MapPin } from 'lucide-react'
+import HaloButton from '../components/HaloButton'
 import { Venom } from '../components/Venom'
 import { profile } from '../data/profile'
 import { useMotion, useQuery } from './Motion'
@@ -11,7 +12,7 @@ const smooth = (v: number) => clamp(v) ** 2 * (3 - 2 * clamp(v))
 export function Hero() {
   const home = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
-    const link = home.current!.querySelector('.explore-halo')!
+    const link = home.current!.querySelector('.halo-btn')!
     const observer = new IntersectionObserver(([entry]) =>
       link.toggleAttribute('data-visible', entry.isIntersecting),
     )
@@ -204,17 +205,7 @@ export function Hero() {
               </span>
             </p>
             <div className="hero-actions flex items-center">
-              <a href="#projects" className="explore-halo precise">
-                <i aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24">
-                  <path fill="currentColor" d="M12 2Q13 11 22 12Q13 13 12 22Q11 13 2 12Q11 11 12 2Z"/>
-                </svg></i>
-                <span>Explore projects</span>
-                <svg className="pill-track" aria-hidden="true">
-                  <rect pathLength="100" stroke="#9acbff" strokeDasharray="32 68"/>
-                  <rect pathLength="100" stroke="#ffce94" strokeDasharray="15 85"/>
-                  <rect pathLength="100" stroke="white" strokeDasharray="6 94"/>
-                </svg>
-              </a>
+              <HaloButton href="#projects" className="precise" />
               <Venom label="Résumé" />
             </div>
           </div>

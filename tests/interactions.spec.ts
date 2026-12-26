@@ -2,25 +2,37 @@ import { test, expect } from '@playwright/test'
 
 const evidence = 'review/interaction-updates/'
 for (const theme of ['light', 'dark'] as const) {
-  test('Explore transfers light in ' + theme, async ({ page }) => {
+  test('Explore rotates its halo and brightens on hover and focus in ' + theme, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme })
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/#home')
     const link = page.getByRole('link', { name: 'Explore projects' })
-    const rim = link.locator('.pill-track')
-    await expect(rim).toHaveCSS('opacity', '0')
+    const aura = link.locator('.halo-aura')
+    const gradients = () =>
+      link.evaluate((el) => [
+        getComputedStyle(el, '::before').backgroundImage,
+        getComputedStyle(el.querySelector('.halo-aura')!).backgroundImage,
+        getComputedStyle(el.querySelector('.halo-orb')!, '::before').backgroundImage,
+      ])
+    await expect(link).toHaveCSS('height', '64px')
+    await expect(aura).toHaveCSS('opacity', '0.36')
+    await expect(aura).toHaveCSS('animation-duration', '7s')
+    const initial = await gradients()
+    await expect.poll(async () => (await gradients()).every((g, i) => g !== initial[i])).toBe(true)
     await link.screenshot({ path: evidence + theme + '-rest.png' })
     await link.hover()
-    await expect(rim).toHaveCSS('opacity', '1')
+    await expect(aura).toHaveCSS('opacity', '0.82')
     await link.screenshot({ path: evidence + theme + '-hover.png' })
     await page.mouse.move(1, 1)
-    await expect(rim).toHaveCSS('opacity', '0')
+    await expect(aura).toHaveCSS('opacity', '0.36')
     await link.screenshot({ path: evidence + theme + '-release.png' })
     await page.keyboard.press('Tab')
     await link.focus()
-    await expect(rim).toHaveCSS('opacity', '1')
+    await expect(aura).toHaveCSS('opacity', '0.82')
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(/#projects$/)
+    await expect(page.locator('#selected')).toBeFocused()
+    await expect(aura).toHaveCSS('animation-play-state', 'paused')
   })
 }
 
@@ -79,7 +91,7 @@ test('contact arrival waits until home and menu cancels welcome', async ({ page 
   await expect(page.locator('.welcome')).toHaveCount(0)
 })
 
-for (const width of [1440, 390, 320])
+for (const width of [1440, 390, 375, 320])
   for (const colorScheme of ['light', 'dark'] as const) {
     test('integrated layout ' + width + ' ' + colorScheme, async ({ browser }) => {
       const page = await browser.newPage({
@@ -92,6 +104,9 @@ for (const width of [1440, 390, 320])
       await expect(page.locator('.welcome-cloud')).toBeVisible()
       await page.screenshot({ path: evidence + width + '-' + colorScheme + '-home.png' })
       const explore = page.getByRole('link', { name: 'Explore projects' })
+      await expect(explore.locator('.halo-aura')).toHaveCSS('animation-name', 'none')
+      await expect(explore).toBeInViewport({ ratio: 1 })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
       if (width < 500) await explore.tap()
       else await explore.click()
       await expect(page).toHaveURL(/#projects$/)
