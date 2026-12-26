@@ -1,0 +1,77 @@
+.social-dock {
+  --bg: #fff;
+  --fg: #000;
+  display: grid;
+  justify-items: center;
+  gap: 44px;
+  margin-top: 56px;
+}
+html[data-theme='light'] .social-dock {
+  --bg: #111;
+  --fg: #fff;
+}
+.social-dock p {
+  margin: 0;
+}
+.social-dock ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.social-dock li {
+  position: relative;
+}
+
+.social-btn {
+  display: grid;
+  place-items: center;
+  width: 55px;
+  height: 55px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 24px;
+  cursor: pointer;
+}
+.social-btn:is(:hover, :focus-visible) {
+  background: var(--fg);
+  color: var(--bg);
+  box-shadow: 0 0 0 1px var(--bg);
+}
+
+.social-dock .social-tip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  translate: -50% 4px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 0.1s,
+    translate 0.1s;
+}
+.social-dock .social-tip[data-result],
+li:hover > .social-tip,
+li:focus-within > .social-tip {
+  opacity: 1;
+  translate: -50% 0;
+}
+
+@media (max-width: 505px) {
+  .social-dock ul {
+    max-width: 240px;
+    row-gap: 44px;
+  }
+}

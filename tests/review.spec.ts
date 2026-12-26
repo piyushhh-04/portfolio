@@ -53,17 +53,17 @@ test('gallery review, static skills, certificate absence and usable contact rout
   await page.screenshot({ path: out + '/contact.png' })
   expect(
     await page
-      .locator('.routes a')
+      .locator('#contact a')
       .evaluateAll((links) => links.map((l) => l.getAttribute('href'))),
   ).toEqual([
     'mailto:piyushrathod8204@gmail.com',
     'tel:+919265704259',
+    '/Piyush-Rathod.pdf',
     'https://github.com/piyushhh-04',
     'https://www.linkedin.com/in/piyushrathod-dev/',
     'mailto:piyushrathod8204@gmail.com',
     'https://wa.me/919265704259?s=t',
     'https://www.instagram.com/piyuxhhhhh.____?knvt=OWwxa2thYnRvOXgx',
-    '/Piyush-Rathod.pdf',
   ])
   // Keep the system clipboard untouched.
   await page.evaluate(() =>

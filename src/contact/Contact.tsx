@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Mail, Phone, Copy, ArrowUpRight, Send } from 'lucide-react'
 import { profile } from '../data/profile'
-import { SocialLinks } from './SocialLinks'
 import { Venom } from '../components/Venom'
 import { keys, fields, limits, validate, body, type Message } from './message'
+
+const SocialDock = lazy(() => import('../components/SocialDock'))
+
 export function MessageForm({
   api = import.meta.env.VITE_CONTACT_MODE === 'api',
   openDraft = (url: string) => {
@@ -173,11 +175,13 @@ export function Contact() {
             </div>
           ))}
           <p role="status">{notice}</p>
-          <SocialLinks />
           <Venom />
         </div>
         <MessageForm />
       </div>
+      <Suspense fallback={null}>
+        <SocialDock />
+      </Suspense>
     </section>
   )
 }

@@ -38,30 +38,44 @@ for (const theme of ['light', 'dark'] as const) {
 
 test('social names follow pointer and keyboard immediately', async ({ page }) => {
   await page.goto('/#contact')
-  const row = page.locator('.social-row')
-  for (const label of ['GitHub', 'LinkedIn', 'Email', 'WhatsApp', 'Instagram']) {
-    const link = row.getByRole('link', { name: label, exact: true })
-    await link.hover()
-    expect(await row.locator('.social-label:visible').allTextContents()).toEqual([label])
+  const row = page.locator('#contact > .contact-grid + .social-dock')
+  await expect(row.locator('[title]')).toHaveCount(0)
+  for (const label of ['GitHub', 'LinkedIn', 'Mail', 'WhatsApp', 'Instagram', 'Copy link']) {
+    const item = row.locator('li').filter({ hasText: label })
+    const button = item.locator('.social-btn')
+    await expect(button).toHaveCSS('width', '55px')
+    const color = await button.evaluate((el) => getComputedStyle(el).color)
+    await button.hover()
+    await expect(item.locator('.social-tip')).toHaveCSS('opacity', '1')
+    await expect(button).toHaveCSS('background-color', color)
+    await expect.poll(async () => (await button.boundingBox())!.width).toBeGreaterThan(57)
     if (label === 'WhatsApp') await page.screenshot({ path: evidence + 'social-hover.png' })
   }
-  await row.getByLabel('Email', { exact: true }).focus()
+  await page.mouse.move(1, 1)
+  await row.getByLabel('Mail', { exact: true }).focus()
   await page.keyboard.press('Tab')
-  await expect(row.locator('.social-label:visible')).toHaveText('WhatsApp')
-  await page.keyboard.press('Escape')
-  await expect(row.locator('.social-label:visible')).toHaveCount(0)
+  await expect(row.getByText('WhatsApp')).toHaveCSS('opacity', '1')
+  await expect(row.getByText('Mail', { exact: true })).toHaveCSS('opacity', '0')
 })
 
-test('local copy action explains launch state', async ({ page }) => {
-  await page.goto('/#contact')
+test('copy link shares the current origin without its hash or query', async ({ page }) => {
+  await page.goto('/?ref=test#contact')
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (value: string) => (document.body.dataset.copied = value) },
+    })
+  })
   const button = page.getByRole('button', { name: 'Copy portfolio link' })
   await button.focus()
   await page.keyboard.press('Space')
-  await expect(page.getByText('Public link available after launch.')).toBeVisible()
-  await button
-    .locator('..')
-    .locator('..')
-    .screenshot({ path: evidence + 'copy-local.png' })
+  const status = page.locator('.social-dock [role=status]')
+  await expect(status).toHaveText('Copied!')
+  await expect(status).toHaveCSS('opacity', '1')
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-copied',
+    new URL(page.url()).origin + '/',
+  )
+  await expect(status).toHaveText('Copy link')
 })
 
 test('portrait greeting follows intro release once per tab', async ({ page }) => {
@@ -111,11 +125,15 @@ for (const width of [1440, 390, 375, 320])
       else await explore.click()
       await expect(page).toHaveURL(/#projects$/)
       await page.goto('/#contact')
-      const row = page.locator('.social-row')
+      const row = page.locator('.social-dock')
       await row.scrollIntoViewIfNeeded()
       await expect(row.locator('a')).toHaveCount(5)
-      if (width < 500) await expect(row.locator('.social-label:visible')).toHaveCount(6)
-      else await row.getByLabel('WhatsApp').hover()
+      await expect(row.locator('.social-btn')).toHaveCount(6)
+      await expect(row.locator('.social-btn').first()).toHaveCSS(
+        'background-color',
+        colorScheme === 'light' ? 'rgb(17, 17, 17)' : 'rgb(255, 255, 255)',
+      )
+      if (width >= 500) await row.getByLabel('WhatsApp').hover()
       await page.waitForTimeout(200)
       await page.screenshot({ path: evidence + width + '-' + colorScheme + '-contact.png' })
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
