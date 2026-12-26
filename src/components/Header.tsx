@@ -6,7 +6,7 @@ import gsap from 'gsap'
 import { useMotion, useQuery } from '../motion/Motion'
 import { profile } from '../data/profile'
 
-const nav = ['Projects', 'About', 'Skills', 'Experience', 'Contact']
+const nav = ['Projects', 'About', 'Skills', 'Experience', 'GitHub', 'Contact']
 function Eye() {
   const system = useQuery('(prefers-color-scheme:dark)')
   const { fine, reduced } = useMotion()
@@ -170,7 +170,9 @@ export function Header({ introReady }: { introReady: boolean }) {
       key={n}
       className="navlink"
       style={{ animationDelay: i * 40 + 'ms' }}
-      aria-current={active === n.toLowerCase() ? 'location' : undefined}
+      aria-current={
+        (active === 'education' ? 'experience' : active) === n.toLowerCase() ? 'location' : undefined
+      }
       href={'#' + n.toLowerCase()}
       onClick={() => {
         if (open) {
