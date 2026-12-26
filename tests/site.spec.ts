@@ -50,7 +50,7 @@ test('deep links, project dialogs, focus, history, real files', async ({ page, r
     createHash('sha256')
       .update(await file.body())
       .digest('hex'),
-  ).toBe('bac367320d5356e3ffb5187e460aa4eda5786c332e2f13b08fd5151d8d8b41b0')
+  ).toBe('fbc7ea0811febdba2947d176c5ec19cd0d0dafa6f55a6fd61664cf8f1521b8ef')
 })
 test('reduced motion, keyboard switch and form validation', async ({ page, browserName }) => {
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' })
