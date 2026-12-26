@@ -28,10 +28,8 @@ const projects = [
   ['MINI-AI-AGENT', 'Python', ''],
 ]
 
-const getDays = async (signal: AbortSignal): Promise<Day[]> => {
-  const res = await fetch(`https://github-contributions-api.jogruber.de/v4/${USER}?y=last`, {
-    signal,
-  })
+const getFrom = async (url: string, signal: AbortSignal): Promise<Day[]> => {
+  const res = await fetch(url, { signal })
   if (!res.ok) throw new Error(`GitHub data: ${res.status}`)
   const { contributions } = await res.json()
   if (
@@ -61,38 +59,69 @@ const format = (date: string) =>
   })
 const plural = (n: number) => `${n} contribution${n === 1 ? '' : 's'}`
 
+const getDays = (signal: AbortSignal) =>
+  getFrom('/api/contributions', signal).catch(() =>
+    getFrom(`https://github-contributions-api.jogruber.de/v4/${USER}?y=last`, signal),
+  )
+
+// Months to highlight: 1 = January. Add 7 and 8 to light up July and August too.
+const FEATURED = [3, 4, 6, 9, 10, 11, 12]
+const month = (date: string) => new Date(date).getUTCMonth() + 1
+
 const getStats = (days: Day[]) => {
   let run = 0,
     streak = 0,
     total = 0,
-    active = 0,
-    best = days[0]
+    active = 0
   for (const day of days) {
     total += day.count
-    if (day.count > 0) active++
+    if (day.count) active++
     run = day.count ? run + 1 : 0
     streak = Math.max(streak, run)
-    if (day.count > best.count) best = day
   }
-  return { total, active, streak, best }
+  return { total, active, streak }
 }
 
-function Block({ day, index, onPick }: { day: Day; index: number; onPick: (day: Day) => void }) {
-  const x = Math.floor(index / 7) * 15 + (6 - (index % 7)) * 7
-  const y = (index % 7) * 8
-  const t = y - (day.count ? Math.min(80, 6 + Math.sqrt(day.count) * 15) : 3)
+function Graph({ days, onPick }: { days: Day[]; onPick: (day: Day | null) => void }) {
+  const lit = new Set(
+    days.filter((d) => d.count && FEATURED.includes(month(d.date))).map((d) => d.date.slice(0, 7)),
+  )
   return (
-    <g className={`lv${day.level}`} onPointerEnter={() => onPick(day)} onClick={() => onPick(day)}>
-      <polygon
-        className="top"
-        points={`${x},${t} ${x + 10},${t} ${x + 15},${t - 6} ${x + 5},${t - 6}`}
-      />
-      <polygon
-        className="side"
-        points={`${x + 10},${y} ${x + 15},${y - 6} ${x + 15},${t - 6} ${x + 10},${t}`}
-      />
-      <rect className="front" x={x} y={t} width="10" height={y - t} />
-    </g>
+    <svg
+      viewBox="0 0 772 118"
+      onPointerLeave={(event) => {
+        if (event.pointerType !== 'touch') onPick(null)
+      }}
+    >
+      {['Mon', 'Wed', 'Fri'].map((name, i) => (
+        <text key={name} x="0" y={43 + i * 28}>
+          {name}
+        </text>
+      ))}
+      {days.map((day, i) => {
+        const x = 30 + Math.floor(i / 7) * 14
+        const starts = i % 7 === 0 && i > 0 && month(day.date) !== month(days[i - 7].date)
+        return (
+          <g key={day.date} className={lit.has(day.date.slice(0, 7)) ? 'lit' : 'dim'}>
+            {starts && (
+              <text x={x} y="10">
+                {new Date(day.date).toLocaleDateString('en', { month: 'short', timeZone: 'UTC' })}
+              </text>
+            )}
+            <rect
+              className={`lv${day.level}`}
+              x={x}
+              y={20 + (i % 7) * 14}
+              width="11"
+              height="11"
+              rx="2.5"
+              onPointerEnter={() => onPick(day)}
+              onClick={() => onPick(day)}
+            />
+          </g>
+        )
+      })}
+    </svg>
   )
 }
 
@@ -150,33 +179,26 @@ export default function GithubSection() {
             )}
           </p>
         )}
-        {/* Keep Contact in place while the skyline loads, including on a direct #contact visit. */}
+        {/* Keep Contact in place while the graph loads, including on a direct #contact visit. */}
         <div className="gh-chart" aria-hidden={!stats}>
-          <p className="gh-readout">
-            {picked
-              ? `${plural(picked.count)} on ${format(picked.date)}`
-              : stats && `${plural(stats.total)} in the last year`}
-          </p>
-          <div className="gh-scroll" ref={scroller}>
-            <svg
-              viewBox="-4 -92 848 144"
+          <div className="gh-main">
+            <div
+              className="gh-scroll"
+              ref={scroller}
               role="img"
               aria-label={stats ? `${plural(stats.total)} on GitHub in the last year` : undefined}
-              onPointerLeave={() => setPicked(null)}
             >
-              {days?.map((day, i) => (
-                <Block key={day.date} day={day} index={i} onPick={setPicked} />
-              ))}
-            </svg>
-          </div>
-          <div className="gh-legend" aria-hidden="true">
-            Less{' '}
-            {[0, 1, 2, 3, 4].map((n) => (
-              <i key={n} style={{ background: `var(--l${n})` }} />
-            ))}{' '}
-            More
+              <Graph days={days ?? []} onPick={setPicked} />
+            </div>
+            <p className="gh-readout">
+              {picked ? `${plural(picked.count)} on ${format(picked.date)}` : 'Hover or tap a day'}
+            </p>
           </div>
           <dl className="gh-stats">
+            <div>
+              <dt>Total contributions</dt>
+              <dd>{stats?.total ?? '—'}</dd>
+            </div>
             <div>
               <dt>Active days</dt>
               <dd>{stats?.active ?? '—'}</dd>
@@ -185,12 +207,6 @@ export default function GithubSection() {
               <dt>Longest streak</dt>
               <dd>
                 {stats?.streak ?? '—'} {stats?.streak === 1 ? 'day' : 'days'}
-              </dd>
-            </div>
-            <div>
-              <dt>Busiest day</dt>
-              <dd>
-                {stats?.best.count ?? '—'} <small>{stats ? format(stats.best.date) : '—'}</small>
               </dd>
             </div>
           </dl>
