@@ -2,13 +2,11 @@
   --skill-face: rgb(43 45 66 / 5%);
   --skill-rim: rgb(43 45 66 / 18%);
   --skill-glint: rgb(255 255 255 / 80%);
-  --skill-shadow: rgb(43 45 66 / 6%);
 }
 [data-theme='dark'] #skills {
   --skill-face: rgb(237 242 244 / 6%);
   --skill-rim: rgb(237 242 244 / 21%);
   --skill-glint: rgb(237 242 244 / 13%);
-  --skill-shadow: rgb(0 0 0 / 24%);
 }
 #skills .section-top {
   align-items: center;
@@ -84,7 +82,6 @@
   position: relative;
   isolation: isolate;
   overflow: clip;
-  height: 295px;
   user-select: none;
   touch-action: pan-y pinch-zoom;
 }
@@ -95,30 +92,12 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 185px;
-  height: 228px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 15px;
-  padding: 14px;
   text-align: center;
-  background: linear-gradient(155deg, var(--clear), transparent 48%), var(--skill-face);
-  border: 1px solid var(--skill-rim);
-  border-radius: 18px;
-  box-shadow:
-    inset 0 1px 0 var(--skill-glint),
-    0 6px 16px -6px var(--skill-shadow);
-  opacity: 0;
 }
 .skill-face .skill-mark {
-  width: 44px;
-  height: 44px;
   pointer-events: none;
 }
 .skill-face strong {
-  font-size: 17px;
   font-weight: 600;
   line-height: 1.2;
   text-wrap: balance;
@@ -146,20 +125,6 @@
 }
 .skill-evidence button:hover {
   text-decoration-color: currentColor;
-}
-.controls {
-  padding-top: 14px;
-}
-.controls button {
-  border-radius: 44px;
-  border: 1px solid var(--edge);
-  font-size: 14px;
-}
-.controls button:hover {
-  background: var(--surface);
-}
-.play {
-  min-width: 106px;
 }
 .skills-grid {
   display: grid;
@@ -236,16 +201,6 @@
     flex: 1;
     font-size: 16px;
   }
-  .orbit {
-    height: 258px;
-  }
-  .skill-face {
-    width: 164px;
-    height: 206px;
-  }
-  .skill-face strong {
-    font-size: 16px;
-  }
   .skill-face :is(.primary-skill, small) {
     bottom: 15px;
   }
@@ -259,9 +214,6 @@
   }
   .skill-evidence button {
     font-size: 13px;
-  }
-  .controls {
-    padding-top: 10px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -277,4 +229,90 @@
 }
 [data-theme='dark'] .skill-mark.invert-dark {
   filter: invert(1);
+}
+.orbit-stage {
+  position: relative;
+  margin-top: 24px;
+}
+.orbit {
+  height: 400px;
+}
+.skill-face {
+  width: 250px;
+  height: 330px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  opacity: 1;
+  transform-style: preserve-3d;
+}
+.face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 18px;
+  border: 1px solid var(--skill-rim);
+  border-radius: 20px;
+  opacity: var(--fade, 1);
+  background: linear-gradient(var(--skill-face), var(--skill-face)), var(--canvas);
+  box-shadow:
+    inset 0 1px 0 var(--skill-glint),
+    0 18px 40px -18px rgb(0 0 0 / 0.5);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.face-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(160deg, var(--skill-rim), transparent), var(--canvas);
+}
+.skill-face .skill-mark {
+  width: 72px;
+  height: 72px;
+}
+.skill-face strong {
+  font-size: 22px;
+}
+.orbit-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid var(--edge);
+  background: var(--canvas);
+  color: var(--ink);
+  translate: -50% -50%;
+}
+.orbit-arrow.prev {
+  left: calc(50% - 190px);
+}
+.orbit-arrow.next {
+  left: calc(50% + 190px);
+}
+@media (max-width: 699px) {
+  .orbit {
+    height: 300px;
+  }
+  .skill-face {
+    width: 190px;
+    height: 250px;
+  }
+  .skill-face .skill-mark {
+    width: 56px;
+    height: 56px;
+  }
+  .orbit-arrow.prev {
+    left: 24px;
+  }
+  .orbit-arrow.next {
+    left: calc(100% - 24px);
+  }
 }

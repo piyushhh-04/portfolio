@@ -8,7 +8,10 @@ test('technology counts, shortcut evidence and stable dialog focus', async ({ pa
   const active = section.locator('.skill-face[aria-hidden=false]')
   const evidence = section.locator('.skill-evidence button')
   await expect(active).toHaveText('PythonPrimary')
-  await section.getByRole('button', { name: 'Pause' }).click()
+  await expect(section.getByRole('button', { name: /^(Pause|Play)$/ })).toHaveCount(0)
+  await expect(active.locator('.face-front')).toHaveCSS('backface-visibility', 'hidden')
+  await expect(section.locator('.face-back')).toHaveCount(3)
+  await expect(section.locator('.face-back').first()).toBeEmpty()
   for (const [name, , list] of skills) {
     await section.getByRole('group', { name: 'Category' }).getByText(name, { exact: true }).click()
     await expect(section.locator('.skill-face')).toHaveCount(list.length)
@@ -29,7 +32,6 @@ test('technology counts, shortcut evidence and stable dialog focus', async ({ pa
     await expect(active.locator('strong')).toHaveText(name)
     await expect(evidence).toHaveText([...titles])
   }
-  await section.getByRole('button', { name: 'Play' }).click()
   await evidence.first().focus()
   await page.keyboard.press('Enter')
   await expect(page.locator('#case-title')).toHaveText('CommitVerse')
@@ -63,7 +65,6 @@ test('keyboard, paired cards, rapid grid switches and reduced motion', async ({
     await toggle.click()
     await expect(active).toHaveText('Linux')
   }
-  await section.getByRole('button', { name: 'Play' }).click()
   await page.mouse.move(1, 1)
   await expect(active).toHaveText('DockerLearning', { timeout: 6000 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -104,17 +105,20 @@ test('touch scrolling and horizontal drag over the active technology', async ({
   await page.close()
 })
 
-test('hover holds the front card and explicit pause survives pointer exit', async ({ page }) => {
+test('hover holds the front card and arrows delay automatic rotation', async ({ page }) => {
   await page.goto('/#skills')
   const active = page.locator('.skill-face[aria-hidden=false]')
   await active.hover()
   await page.waitForTimeout(3800)
   await expect(active).toHaveText('PythonPrimary')
-  await page.getByRole('button', { name: 'Pause' }).click()
-  await active.hover()
+  await page.mouse.move(1, 1)
+  await expect(active).toHaveText('JavaScript', { timeout: 3500 })
+  await page.getByLabel('Next skill').click()
+  await expect(active).toHaveText('SQL')
   await page.mouse.move(1, 1)
   await page.waitForTimeout(3800)
-  await expect(active).toHaveText('PythonPrimary')
+  await expect(active).toHaveText('SQL')
+  await expect(active).toHaveText('PythonPrimary', { timeout: 3500 })
 })
 
 test('landscape category controls and cards fit in both themes', async ({ page }) => {
@@ -140,7 +144,7 @@ test('paired cards stay separate during drag and manual steps survive an immedia
   const y = box.y + box.height / 2
   await page.mouse.move(x, y)
   await page.mouse.down()
-  await page.mouse.move(x - 87, y, { steps: 6 })
+  await page.mouse.move(x - 125, y, { steps: 6 })
   const centres = () =>
     cards.evaluateAll((nodes) =>
       nodes.map((n) => {
@@ -160,16 +164,16 @@ test('paired cards stay separate during drag and manual steps survive an immedia
   })
   await section.getByText('Show orbit').click()
   await expect(cards.first()).toHaveAttribute('aria-hidden', 'false')
-  await expect(section.locator('.play')).toHaveText('Play')
+  await expect(section.locator('.orbit-arrow')).toHaveCount(2)
 })
 
 test('narrow evidence and card hints fit without shifting controls', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 })
   await page.goto('/#skills')
   const section = page.locator('#skills')
-  await section.locator('.play').click()
+  await expect(section.locator('.orbit-arrow')).toHaveCount(2)
   const top = () =>
-    section.locator('.controls').evaluate((el) => el.getBoundingClientRect().top + scrollY)
+    section.locator('.orbit-arrow.prev').evaluate((el) => el.getBoundingClientRect().top + scrollY)
   const initial = await top()
   for (const name of ['AI Agents', 'Docker', 'Python']) {
     await section.getByRole('button', { name, exact: true }).click()

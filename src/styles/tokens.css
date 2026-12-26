@@ -143,8 +143,7 @@ p {
 .inline-link,
 .icon,
 .baseline :is(span, a),
-footer a span,
-.controls button {
+footer a span {
   display: inline-flex;
   gap: 7px;
   align-items: center;

@@ -1,7 +1,5 @@
 import { useContext, useRef, useLayoutEffect, useState } from 'react'
 import {
-  Pause,
-  Play,
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
@@ -157,7 +155,7 @@ function rotation(index: number) {
   return {
     phase: index,
     target: index,
-    hold: 3200,
+    hold: 1500,
     manual: false,
     pointer: -1,
     startX: 0,
@@ -165,7 +163,7 @@ function rotation(index: number) {
     startPhase: 0,
     dragging: false,
     suppressClick: false,
-    spacing: 170,
+    spacing: 360,
   }
 }
 
@@ -176,17 +174,12 @@ export function Skills() {
   const [selection, setSelection] = useState({ category: 0, index: 0 })
   const { category } = selection
   const [front, setFront] = useState(0)
-  const [paused, setPaused] = useState(false)
   const [announcement, announce] = useState('')
   const [title, , names] = skills[category]
   const count = names.length
   const track = useRef<HTMLOListElement>(null)
   const section = useRef<HTMLElement>(null)
   const motion = useRef(rotation(0))
-  const motionPaused = useRef(false)
-  useLayoutEffect(() => {
-    motionPaused.current = paused
-  }, [paused])
 
   function select(group: number, index = 0) {
     const [groupName, , list] = skills[group]
@@ -205,10 +198,6 @@ export function Skills() {
     const root = section.current!
     const cards = Array.from(el.children) as HTMLElement[]
     const s = motion.current
-    // Stop the visible arc at a quarter turn so neighbours never reverse
-    // direction on their way to the front in a three-item category.
-    const step = Math.min(Math.PI / 2, (2 * Math.PI) / count)
-    const radius = 1 / Math.sin(step)
     let visible = false
     let previous = Infinity
     let current = wrap(Math.round(s.phase), count)
@@ -226,16 +215,14 @@ export function Skills() {
         const visibility = Math.max(0, Math.min(1, 3 - 2 * Math.abs(distance)))
         card.hidden = !visibility
         if (!visibility) return
-        // A pair slides between two stops. Keep each neighbour on its
-        // own side so the faces stay distinct even halfway through a drag.
-        const side = count === 2 ? (i === 0 ? -depth : depth) : Math.sin(step * distance) * radius
-        card.style.opacity = String((1 - depth * 0.28) * visibility)
+        const side = count === 2 ? (i === 0 ? -depth : depth) : Math.max(-1, Math.min(1, distance))
+        card.style.setProperty('--fade', String(visibility))
         card.style.zIndex = String(Math.round(100 - depth * 90))
-        card.style.transform = `translate(-50%,-50%) translateX(${side * s.spacing}px) perspective(800px) rotateY(${-22 * side}deg) scale(${1 - depth * 0.15})`
+        card.style.transform = `translate(-50%,-50%) translateX(${side * s.spacing}px) perspective(1200px) rotate(${side * 6}deg) rotateY(${side * 180}deg) scale(${1 - depth * 0.1})`
       })
     }
     const resize = new ResizeObserver(([entry]) => {
-      s.spacing = Math.min(174, Math.max(152, entry.contentRect.width * 0.44))
+      s.spacing = Math.min(400, Math.max(190, entry.contentRect.width * 0.36))
       previous = Infinity
       render()
     })
@@ -252,12 +239,12 @@ export function Skills() {
         return
       }
       const dt = Math.min(50, elapsed)
-      if (!s.manual && (motionPaused.current || count === 1)) return
+      if (!s.manual && count === 1) return
       const focused = document.activeElement
       if (focused?.closest('.skill-evidence')) return
       if (!s.manual) {
         if (
-          (root.contains(focused) && focused?.matches(':focus-visible:not(.play, h2)')) ||
+          (root.contains(focused) && focused?.matches(':focus-visible:not(h2)')) ||
           (fine && root.querySelector('.skill-evidence:hover, .skill-face:hover'))
         )
           return
@@ -267,10 +254,10 @@ export function Skills() {
           s.target = count === 2 ? 1 - s.target : s.target + 1
         }
       }
-      s.phase += (s.target - s.phase) * (1 - Math.exp(-dt / 115))
+      s.phase += (s.target - s.phase) * (1 - Math.exp(-dt / 130))
       if (Math.abs(s.target - s.phase) < 0.001) {
         s.phase = s.target = wrap(s.target, count)
-        s.hold = 3600
+        s.hold = s.manual ? 4000 : 1500
         s.manual = false
       }
       render()
@@ -299,7 +286,6 @@ export function Skills() {
     const s = motion.current
     s.target = count === 2 ? wrap(target, count) : target
     s.manual = true
-    setPaused(true)
     announce(label(names[wrap(target, count)]))
   }
   function move(direction: number) {
@@ -381,92 +367,88 @@ export function Skills() {
               ))}
             </div>
           </div>
-          <ol
-            className="orbit"
-            key={category}
-            ref={track}
-            aria-label={title}
-            data-cursor={count > 1 ? 'DRAG' : undefined}
-            onPointerDown={(event) => {
-              if (count < 2 || !event.isPrimary || event.button !== 0) return
-              const s = motion.current
-              Object.assign(s, {
-                pointer: event.pointerId,
-                startX: event.clientX,
-                startY: event.clientY,
-                startPhase: s.phase,
-                suppressClick: false,
-              })
-            }}
-            onPointerMove={(event) => {
-              const s = motion.current
-              if (event.pointerId !== s.pointer) return
-              const dx = s.startX - event.clientX
-              if (!s.dragging) {
-                const dy = Math.abs(event.clientY - s.startY)
-                if (Math.max(Math.abs(dx), dy) < 7) return
-                if (dy >= Math.abs(dx)) {
-                  s.pointer = -1
-                  return
-                }
-                s.dragging = true
-                event.currentTarget.setPointerCapture(event.pointerId)
-              }
-              const offset = dx / s.spacing
-              s.phase =
-                count === 2
-                  ? Math.max(0, Math.min(1, s.startPhase + offset))
-                  : s.startPhase + offset
-            }}
-            onPointerLeave={(event) => {
-              if (!motion.current.dragging) release(event)
-            }}
-            onPointerUp={release}
-            onPointerCancel={release}
-            onLostPointerCapture={(event) => {
-              // Touch transfers implicit capture from the card to the track during a drag.
-              if (event.target === event.currentTarget) release(event)
-            }}
-            onClickCapture={(e) => {
-              if (motion.current.suppressClick) {
-                e.preventDefault()
-                e.stopPropagation()
-                motion.current.suppressClick = false
-              }
-            }}
-          >
-            {names.map((name, i) => (
-              <li className="skill-face" key={name} aria-hidden={i !== front}>
-                <Mark name={name} />
-                <strong>{label(name)}</strong>
-                <Caption name={name} />
-              </li>
-            ))}
-          </ol>
-          <Evidence name={names[front]} />
-          {count > 1 && (
-            <div className="controls flex justify-center gap-3">
-              <button className="icon" aria-label="Previous skill" onClick={() => move(-1)}>
+          <div className="orbit-stage">
+            {count > 1 && (
+              <button
+                className="orbit-arrow prev"
+                aria-label="Previous skill"
+                onClick={() => move(-1)}
+              >
                 <ArrowLeft size={20} />
               </button>
-              <button className="play" onClick={() => setPaused(!paused)}>
-                {paused ? (
-                  <>
-                    <Play size={16} />
-                    Play
-                  </>
-                ) : (
-                  <>
-                    <Pause size={16} />
-                    Pause
-                  </>
-                )}
-              </button>
-              <button className="icon" aria-label="Next skill" onClick={() => move(1)}>
+            )}
+            <ol
+              className="orbit"
+              key={category}
+              ref={track}
+              aria-label={title}
+              data-cursor={count > 1 ? 'DRAG' : undefined}
+              onPointerDown={(event) => {
+                if (count < 2 || !event.isPrimary || event.button !== 0) return
+                const s = motion.current
+                Object.assign(s, {
+                  pointer: event.pointerId,
+                  startX: event.clientX,
+                  startY: event.clientY,
+                  startPhase: s.phase,
+                  suppressClick: false,
+                })
+              }}
+              onPointerMove={(event) => {
+                const s = motion.current
+                if (event.pointerId !== s.pointer) return
+                const dx = s.startX - event.clientX
+                if (!s.dragging) {
+                  const dy = Math.abs(event.clientY - s.startY)
+                  if (Math.max(Math.abs(dx), dy) < 7) return
+                  if (dy >= Math.abs(dx)) {
+                    s.pointer = -1
+                    return
+                  }
+                  s.dragging = true
+                  event.currentTarget.setPointerCapture(event.pointerId)
+                }
+                const offset = dx / s.spacing
+                s.phase =
+                  count === 2
+                    ? Math.max(0, Math.min(1, s.startPhase + offset))
+                    : s.startPhase + offset
+              }}
+              onPointerLeave={(event) => {
+                if (!motion.current.dragging) release(event)
+              }}
+              onPointerUp={release}
+              onPointerCancel={release}
+              onLostPointerCapture={(event) => {
+                // Touch transfers implicit capture from the card to the track during a drag.
+                if (event.target === event.currentTarget) release(event)
+              }}
+              onClickCapture={(e) => {
+                if (motion.current.suppressClick) {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  motion.current.suppressClick = false
+                }
+              }}
+            >
+              {names.map((name, i) => (
+                <li className="skill-face" key={name} aria-hidden={i !== front}>
+                  <div className="face face-front">
+                    <Mark name={name} />
+                    <strong>{label(name)}</strong>
+                    <Caption name={name} />
+                  </div>
+                  <div className="face face-back" aria-hidden="true" />
+                </li>
+              ))}
+            </ol>
+            {count > 1 && (
+              <button className="orbit-arrow next" aria-label="Next skill" onClick={() => move(1)}>
                 <ArrowRight size={20} />
               </button>
-            </div>
-          )}
+            )}
+          </div>
+          <Evidence name={names[front]} />
         </>
       )}
     </section>
