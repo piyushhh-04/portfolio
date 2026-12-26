@@ -106,6 +106,17 @@ test('menu, touch, focus and escape', async ({ browser }) => {
   await expect(page.locator('html')).not.toHaveClass(/locked/)
   await page.close()
 })
+test('inline project controls meet phone tap size', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/#about')
+  for (const button of [
+    page.locator('#about button.textlink').first(),
+    page.locator('#experience button.textlink').first(),
+  ]) {
+    await expect(button).toHaveCSS('min-height', '44px')
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  }
+})
 test('fallbacks with no storage, fonts or graphics', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', {
