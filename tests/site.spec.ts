@@ -16,7 +16,7 @@ test('deep links, project dialogs, focus, history, real files', async ({ page, r
   await page.goto('/#projects')
   await expect(page.locator('.curtains')).toHaveCount(0)
   await expect(page.locator('#selected')).toBeInViewport()
-  await expect(page.locator('article')).toHaveCount(10)
+  await expect(page.locator('article')).toHaveCount(projects.length)
   for (const [i, p] of projects.entries()) {
     const card = page.locator('article').nth(i)
     await expect(card.locator('.source')).toHaveAttribute('href', p.repo)

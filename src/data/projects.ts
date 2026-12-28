@@ -150,6 +150,64 @@ const work: Work[] = [
       'The first commit creates one.txt. The next adds two.txt, leaving two distinct points to inspect.',
     result: 'The short history makes it easy to compare the changes in a practice repository.',
   },
+  {
+    slug: 'Ai-Question-Generator',
+    title: 'AI Question Generator',
+    summary: 'Draft questions by topic and assemble exam papers from a reusable question bank.',
+    tags: ['React', 'MongoDB', 'Groq'],
+    alt: 'Questions move from a subject bank through selection into a paper.',
+    problem:
+      'How can a teacher reuse questions while varying the mix and total marks on each paper?',
+    contribution:
+      'I connected a subject-based question bank to a paper builder and optional AI drafting tools.',
+    process:
+      'Teachers write questions or generate drafts with Groq. They can pick saved questions individually or request a mix by type and marks.',
+    result:
+      'Each signed-in user can revisit saved papers and inspect the questions selected for each one.',
+  },
+  {
+    slug: 'TalkFlow',
+    title: 'TalkFlow',
+    summary: 'A one-to-one chat app with image sharing, typing indicators and live presence.',
+    tags: ['React', 'Socket.IO', 'MongoDB'],
+    alt: 'A message travels from one chat client through the server to another client.',
+    problem: 'How can someone tell whether their chat partner is online or composing a reply?',
+    contribution:
+      'I connected the React chat interface to an Express server for messaging and presence updates.',
+    process:
+      'Socket.IO carries live updates between clients. MongoDB stores conversations and Cloudinary handles shared images.',
+    result:
+      'People can exchange messages and pictures, see typing activity and return to past conversations.',
+  },
+  {
+    slug: 'BUTTERFLY_PROMISE',
+    title: 'Butterfly Promise',
+    summary: 'A point of light draws a diamond ring in ASCII before a butterfly opens its wings.',
+    tags: ['Python', 'NumPy', 'pygame-ce'],
+    alt: 'Ring geometry becomes a grid of characters and then an animated scene.',
+    problem:
+      'How can letters and symbols convey the shape and movement of a three-dimensional ring?',
+    contribution:
+      'I built the ring and butterfly from geometric points and rendered them as glowing characters.',
+    process:
+      'A travelling light reveals the ring in stages. The animation layers wing movement, rotation and sparks over the character grid.',
+    result: 'Viewers can rotate the scene, replay the reveal or capture the animation as a GIF.',
+  },
+  {
+    slug: 'Starbucks',
+    title: 'Starbucks Coffee Store',
+    summary:
+      'A college storefront project covering a coffee menu, shopping cart and order history.',
+    tags: ['PHP', 'MySQL', 'JavaScript'],
+    alt: 'A customer moves from the menu to the cart and places an order.',
+    problem:
+      'How does a coffee order move from browsing a menu to a record a customer can revisit?',
+    contribution:
+      'I built a PHP storefront with customer accounts, a checkout flow and an administration panel.',
+    process:
+      'Customers browse products, add items to their cart and check out. The application stores order records in MySQL.',
+    result: 'Customers can open a past order and inspect its details in the local demo.',
+  },
 ]
 export const projects: Project[] = work.map((p) => ({
   ...p,

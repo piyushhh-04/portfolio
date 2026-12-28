@@ -14,12 +14,12 @@ afterEach(() => {
   vi.useRealTimers()
 })
 test('catalog snapshot', () => {
-  expect(new Set(projects.map((p) => p.repo)).size).toBe(10)
+  expect(new Set(projects.map((p) => p.repo)).size).toBe(14)
   expect(projects.filter((p) => p.visibility === 'private').map((p) => p.slug)).toEqual([
     'ai-news-aggregator',
     'codequiz-ai-server',
   ])
-  expect(projects.filter((p) => p.visibility === 'public')).toHaveLength(8)
+  expect(projects.filter((p) => p.visibility === 'public')).toHaveLength(12)
 })
 test('blank portrait, failure and temporary image', () => {
   const { rerender, container } = render(<Frame portrait={null} />)

@@ -107,7 +107,7 @@ export function Projects() {
             <h2 tabIndex={-1} id="selected">
               Selected <em>work.</em>
             </h2>
-            <span className="label">01 — 10</span>
+            <span className="label">01 — {projects.length}</span>
           </div>
           <div className="gallery">
             {projects.map((p, i) => (

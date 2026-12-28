@@ -86,6 +86,38 @@ const charts: { paths: string[]; nodes: Node[] }[] = [
   },
   { paths: [], nodes: [] },
   { paths: ['M66 176H494'], nodes: [] },
+  {
+    paths: ['M90 165H470'],
+    nodes: [
+      [90, 165, 'Bank', Layers],
+      [280, 165, 'Select', ListChecks],
+      [470, 165, 'Paper', FileText],
+    ],
+  },
+  {
+    paths: ['M90 165H470'],
+    nodes: [
+      [90, 165, 'Send', Mail],
+      [280, 165, 'Server', Server],
+      [470, 165, 'Receive', Mail],
+    ],
+  },
+  {
+    paths: ['M90 165H470'],
+    nodes: [
+      [90, 165, 'Geometry', Layers],
+      [280, 165, 'ASCII', FileText],
+      [470, 165, 'Animate', Stars],
+    ],
+  },
+  {
+    paths: ['M90 165H470'],
+    nodes: [
+      [90, 165, 'Menu', FileText],
+      [280, 165, 'Cart', ListChecks],
+      [470, 165, 'Order', Flag],
+    ],
+  },
 ]
 export function Diagram({ index }: { index: number }) {
   const id = 'metal' + useId().replace(/[^a-z0-9]/gi, '')
