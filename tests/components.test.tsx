@@ -13,13 +13,27 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
-test('catalog snapshot', () => {
-  expect(new Set(projects.map((p) => p.repo)).size).toBe(14)
+test('project priority, distinct colors and repository visibility', () => {
+  expect(projects.map((p) => p.slug)).toEqual([
+    'CommitVerse',
+    'CareerSim-Ai',
+    'CodeQuiz',
+    'ai-news-aggregator',
+    'multi-agent',
+    'ai-calendar-agent',
+    'TalkFlow',
+    'Ai-Question-Generator',
+    'MINI-AI-AGENT',
+    'Starbucks',
+    'Digital_Birthday',
+    'BUTTERFLY_PROMISE',
+  ])
+  expect(new Set(projects.map((p) => p.color)).size).toBe(projects.length)
+  expect(new Set(projects.map((p) => p.repo)).size).toBe(projects.length)
   expect(projects.filter((p) => p.visibility === 'private').map((p) => p.slug)).toEqual([
     'ai-news-aggregator',
-    'codequiz-ai-server',
   ])
-  expect(projects.filter((p) => p.visibility === 'public')).toHaveLength(12)
+  expect(projects.filter((p) => p.privateApiRepo).map((p) => p.slug)).toEqual(['CodeQuiz'])
 })
 test('blank portrait, failure and temporary image', () => {
   const { rerender, container } = render(<Frame portrait={null} />)

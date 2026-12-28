@@ -2,7 +2,7 @@ import { useContext, useState } from 'react'
 import { ArrowUpRight, Plus } from 'lucide-react'
 import { ShowProject } from './Projects'
 import { profile, type Portrait } from '../data/profile'
-import { projects } from '../data/projects'
+import { projects, type ProjectSlug } from '../data/projects'
 export function Frame({ portrait }: { portrait: Portrait | null }) {
   const [failed, setFailed] = useState('')
   const p = portrait?.src && portrait.src !== failed ? portrait : null
@@ -22,8 +22,17 @@ export function Frame({ portrait }: { portrait: Portrait | null }) {
     </div>
   )
 }
-export function About() {
+function ProjectLink({ slug }: { slug: ProjectSlug }) {
   const show = useContext(ShowProject)
+  const index = projects.findIndex((project) => project.slug === slug)
+  return (
+    <button className="textlink" onClick={() => show(index)}>
+      {projects[index].title}
+    </button>
+  )
+}
+
+export function About() {
   return (
     <section id="about" className="wrap chapter">
       <div className="about-title">
@@ -50,10 +59,7 @@ export function About() {
         <p>
           That curiosity led me to build{' '}
           <span className="whitespace-nowrap">
-            <button className="textlink" onClick={() => show(0)}>
-              CommitVerse
-            </button>
-            ,
+            <ProjectLink slug="CommitVerse" />,
           </span>{' '}
           my own version-control engine in Python. I wanted to understand what happens when I make a
           commit or switch branches.
@@ -69,13 +75,7 @@ export function About() {
   )
 }
 export function Background() {
-  const show = useContext(ShowProject),
-    r = profile.role
-  const project = (i: number) => (
-    <button className="textlink" onClick={() => show(i)}>
-      {projects[i].title}
-    </button>
-  )
+  const r = profile.role
   return (
     <>
       <section id="experience" className="wrap chapter">
@@ -93,12 +93,12 @@ export function Background() {
             </p>
             <ul>
               <li>
-                {project(3)} collected articles and transcripts, ranked summaries and assembled a
-                daily email digest.
+                <ProjectLink slug="ai-news-aggregator" /> collected articles and transcripts, ranked
+                summaries and assembled a daily email digest.
               </li>
               <li>
-                {project(1)} turned a user profile into career comparisons with a FastAPI backend
-                and interactive charts.
+                <ProjectLink slug="CareerSim-Ai" /> turned a user profile into career comparisons
+                with a FastAPI backend and interactive charts.
               </li>
             </ul>
             <details>
@@ -106,9 +106,10 @@ export function Background() {
                 More internship work <Plus size={20} />
               </summary>
               <p>
-                In the {project(4)}, I routed subtasks to different workers. I used short-term
-                memory to keep recent messages in {project(6)} and validated event requests before
-                taking action in {project(5)}.
+                In the <ProjectLink slug="multi-agent" />, I routed subtasks to different workers. I
+                used short-term memory to keep recent messages in{' '}
+                <ProjectLink slug="MINI-AI-AGENT" /> and validated event requests before taking
+                action in <ProjectLink slug="ai-calendar-agent" />.
               </p>
             </details>
             {r.certificate && (

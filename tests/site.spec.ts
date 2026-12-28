@@ -19,13 +19,28 @@ test('deep links, project dialogs, focus, history, real files', async ({ page, r
   await expect(page.locator('article')).toHaveCount(projects.length)
   for (const [i, p] of projects.entries()) {
     const card = page.locator('article').nth(i)
-    await expect(card.locator('.source')).toHaveAttribute('href', p.repo)
+    await expect(card.locator('.source').first()).toHaveAttribute('href', p.repo)
+    if (p.privateApiRepo) {
+      await expect(card.getByRole('link', { name: /tutor API.*private/i })).toHaveAttribute(
+        'href',
+        p.privateApiRepo,
+      )
+    }
     const button = card.locator('.media button')
     await button.focus()
     await page.keyboard.press('Enter')
     const dialog = page.locator('dialog.case')
     await expect(dialog).toBeVisible()
     await expect(dialog.locator('h2')).toHaveText(p.title)
+    for (const container of [card, dialog]) {
+      if ('image' in p.preview) {
+        const screenshot = container.locator('.screenshot img')
+        await expect(screenshot).toHaveAttribute('src', '/images/projects/' + p.preview.image)
+        await screenshot.evaluate((image: HTMLImageElement) => image.decode())
+      } else {
+        await expect(container.locator('.diagram > svg')).toHaveAttribute('aria-label', p.alt)
+      }
+    }
     await page.keyboard.press('Escape')
     await expect(dialog).not.toBeVisible()
     await expect(button).toBeFocused()

@@ -1,30 +1,81 @@
-import { useRef, useLayoutEffect, useState, createContext, useContext } from 'react'
+import {
+  useRef,
+  useLayoutEffect,
+  useState,
+  createContext,
+  useContext,
+  type CSSProperties,
+} from 'react'
 import { flushSync } from 'react-dom'
 import { ArrowUpRight, ArrowRight, X, LockKeyhole } from 'lucide-react'
 import { projects, type Project } from '../data/projects'
 import { Diagram } from '../components/Diagram'
 import { useMotion } from '../motion/Motion'
 export const ShowProject = createContext<(index: number) => void>(() => {})
-function Source({ p }: { p: Project }) {
-  const restricted = p.visibility === 'private'
+
+function projectStyle(p: Project) {
+  return { '--project-color': p.color } as CSSProperties
+}
+
+function Preview({ p }: { p: Project }) {
+  if ('image' in p.preview) {
+    return (
+      <div className="project-preview screenshot">
+        <img
+          src={'/images/projects/' + p.preview.image}
+          alt={p.alt}
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+    )
+  }
   return (
-    <a
-      className="source inline-link"
-      href={p.repo}
-      target="_blank"
-      rel="noopener"
-      aria-label={p.title + (restricted ? ' on GitHub, private · access required' : ' on GitHub')}
-    >
-      {restricted ? (
-        <>
-          <LockKeyhole size={14} />
-          Private · access required
-        </>
-      ) : (
-        'GitHub'
-      )}{' '}
-      <ArrowUpRight size={16} />
-    </a>
+    <div className={'project-preview diagram ' + p.preview.diagram}>
+      <Diagram name={p.preview.diagram} alt={p.alt} />
+    </div>
+  )
+}
+
+function Sources({ p }: { p: Project }) {
+  const restricted = p.visibility === 'private'
+  const label = p.privateApiRepo ? 'Frontend' : 'GitHub'
+  return (
+    <div className="sources">
+      <a
+        className="source inline-link"
+        href={p.repo}
+        target="_blank"
+        rel="noopener"
+        aria-label={
+          p.title +
+          (p.privateApiRepo ? ' frontend' : '') +
+          ' on GitHub' +
+          (restricted ? ', private · access required' : '')
+        }
+      >
+        {restricted ? (
+          <>
+            <LockKeyhole size={14} />
+            Private · access required
+          </>
+        ) : (
+          label
+        )}{' '}
+        <ArrowUpRight size={16} />
+      </a>
+      {p.privateApiRepo && (
+        <a
+          className="source inline-link"
+          href={p.privateApiRepo}
+          target="_blank"
+          rel="noopener"
+          aria-label={'Tutor API · Private GitHub repository for ' + p.title + ', access required'}
+        >
+          <LockKeyhole size={14} /> Tutor API · Private <ArrowUpRight size={16} />
+        </a>
+      )}
+    </div>
   )
 }
 function Tags({ p }: { p: Project }) {
@@ -57,7 +108,7 @@ function Card({ index }: { index: number }) {
     return () => io.disconnect()
   }, [index, reduced])
   return (
-    <article id={'project-' + index}>
+    <article id={'project-' + index} style={projectStyle(p)}>
       <div
         className="media"
         ref={ref}
@@ -73,7 +124,7 @@ function Card({ index }: { index: number }) {
         }}
         onPointerLeave={(e) => e.currentTarget.firstElementChild?.removeAttribute('style')}
       >
-        <Diagram index={index} />
+        <Preview p={p} />
         <button
           data-cursor="VIEW"
           aria-label={'View ' + p.title + ' details'}
@@ -92,7 +143,7 @@ function Card({ index }: { index: number }) {
           >
             View details <ArrowRight size={17} />
           </button>
-          <Source p={p} />
+          <Sources p={p} />
         </div>
       </div>
     </article>
@@ -131,7 +182,7 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
     const el = dialog.current!
     const first = !el.open
     if (first) origin.current = document.activeElement as HTMLElement
-    const media = document.querySelector<HTMLElement>('#project-' + i + ' .diagram')!
+    const media = document.querySelector<HTMLElement>('#project-' + i + ' .project-preview')!
     const r = media.getBoundingClientRect()
     const canMove =
       first && !reduced && r.bottom > 60 && r.top < innerHeight && document.startViewTransition
@@ -168,7 +219,8 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
         }}
       >
         {p && index !== null && (
-          <div>
+          <div style={projectStyle(p)}>
+            <Preview p={p} />
             <button
               className="icon close"
               onClick={() => dialog.current?.close()}
@@ -176,7 +228,6 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
             >
               <X />
             </button>
-            <Diagram index={index} />
             <div className="story">
               <h2 id="case-title" tabIndex={-1}>
                 {p.title}
@@ -194,13 +245,7 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
                 </div>
               ))}
               <div className="actions">
-                <Source p={p} />
-                {(index === 2 || index === 7) && (
-                  <button className="inline-link" onClick={() => show(index === 2 ? 7 : 2)}>
-                    {projects[index === 2 ? 7 : 2].title}
-                    <ArrowRight size={16} />
-                  </button>
-                )}
+                <Sources p={p} />
               </div>
             </div>
           </div>

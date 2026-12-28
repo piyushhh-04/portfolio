@@ -29,14 +29,21 @@ test('gallery review, static skills, certificate absence and usable contact rout
     await page.waitForTimeout(1000)
     await page.screenshot({ path: out + '/row' + i + '.png' })
   }
-  await page.locator('article').nth(7).locator('.media button').click()
+  await page.getByRole('button', { name: 'View CodeQuiz details' }).click()
   await page.waitForTimeout(500)
   await page.screenshot({ path: out + '/case.png' })
-  await page.locator('.story button').click()
   await expect(page.locator('#case-title')).toHaveText('CodeQuiz')
+  await expect(page.locator('.story .source')).toHaveText(['Frontend', 'Tutor API · Private'])
+  await expect(page.locator('.story .source').last()).toHaveAttribute(
+    'href',
+    'https://github.com/piyushhh-04/codequiz-ai-server',
+  )
   await page.keyboard.press('Escape')
   await page.locator('summary').click()
   await expect(page.locator('details')).toHaveAttribute('open', '')
+  await page.getByRole('button', { name: 'Mini AI Agent', exact: true }).click()
+  await expect(page.locator('#case-title')).toHaveText('Mini AI Agent')
+  await page.keyboard.press('Escape')
   await expect(page.getByText('View certificate')).toHaveCount(0)
   await page.getByRole('button', { name: 'Show all skills' }).click()
   for (const width of [1440, 1024, 768, 390, 320]) {
