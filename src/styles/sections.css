@@ -58,16 +58,40 @@
     0 12px 32px -15px var(--shadow);
   transition: transform 0.42s var(--ease);
 }
-.screenshot img {
+.gallery-controls {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  align-self: center;
+}
+.gallery-controls .playback {
+  border: 1px solid var(--rule);
+}
+.preview-screen {
+  position: relative;
   width: 91%;
   aspect-ratio: 5 / 3;
-  object-fit: contain;
+  overflow: hidden;
   background: #000;
   border-radius: clamp(6px, 0.75vw, 12px);
   box-shadow:
     0 0 0 1px #15152926,
     0 4px 10px -4px #0509214d,
     0 16px 28px -12px #05092180;
+}
+.preview-screen :is(img, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.preview-screen video {
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+.preview-screen video.started {
+  opacity: 1;
 }
 .diagram {
   color: white;
@@ -180,13 +204,17 @@
 .case .diagram > svg {
   width: 64%;
 }
-.case .close {
+.case-controls {
   position: sticky;
   display: flex;
+  gap: 6px;
+  width: fit-content;
   top: 12px;
   bottom: 12px;
   margin: var(--case-space) var(--case-space) calc(-44px - var(--case-space)) auto;
   z-index: 2;
+}
+.case-controls .icon {
   background: var(--canvas);
   color: var(--ink);
   box-shadow: 0 3px 8px var(--shadow);
@@ -201,6 +229,18 @@
   padding-right: 54px;
   min-height: 44px;
   margin-bottom: 16px;
+}
+.case-controls:has(.playback) + .story h2 {
+  padding-right: 104px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 359px) {
+  .case {
+    --case-space: 16px;
+  }
+  .case-controls:has(.playback) + .story h2 {
+    font-size: 1.5rem;
+  }
 }
 .story h3 {
   font-size: 24px;

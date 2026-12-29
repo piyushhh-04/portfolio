@@ -3,7 +3,7 @@ import { profile } from './profile'
 export type DiagramName = 'news' | 'research' | 'calendar' | 'terminal'
 interface Work {
   color: string
-  preview: { image: string } | { diagram: DiagramName }
+  preview: { recording: string } | { diagram: DiagramName }
   privateApiRepo?: string
   slug: string
   title: string
@@ -22,7 +22,7 @@ const work = [
     slug: 'CommitVerse',
     title: 'CommitVerse',
     color: '#824bdb',
-    preview: { image: 'commitverse.webp' },
+    preview: { recording: 'commitverse' },
     summary:
       'A Python version-control engine and local repository host for branching, reviewing changes and publishing releases.',
     tags: ['Python', 'FastAPI', 'PostgreSQL'],
@@ -39,7 +39,7 @@ const work = [
     slug: 'CareerSim-Ai',
     title: 'CareerSim AI',
     color: '#da864f',
-    preview: { image: 'careersim.webp' },
+    preview: { recording: 'careersim' },
     summary: 'Compare career paths across salary, market demand, stress and work-life balance.',
     tags: ['React', 'FastAPI', 'Recharts'],
     alt: 'CareerSim shows a software engineer’s salary outlook, stress, work-life balance and demand.',
@@ -55,7 +55,7 @@ const work = [
     slug: 'CodeQuiz',
     title: 'CodeQuiz',
     color: '#3b53ea',
-    preview: { image: 'codequiz.webp' },
+    preview: { recording: 'codequiz' },
     privateApiRepo: profile.github + '/codequiz-ai-server',
     summary:
       'Take timed quizzes in six programming subjects, review each answer and ask the built-in AI tutor for help.',
@@ -122,7 +122,7 @@ const work = [
     slug: 'TalkFlow',
     title: 'TalkFlow',
     color: '#e3a736',
-    preview: { image: 'talkflow.webp' },
+    preview: { recording: 'talkflow' },
     summary: 'A one-to-one chat app with image sharing, typing indicators and live presence.',
     tags: ['React', 'Socket.IO', 'MongoDB'],
     alt: 'TalkFlow’s chat window with the Ollama assistant selected in the contact sidebar.',
@@ -138,7 +138,7 @@ const work = [
     slug: 'Ai-Question-Generator',
     title: 'AI Question Paper Generator',
     color: '#149bd5',
-    preview: { image: 'question-generator.webp' },
+    preview: { recording: 'question-generator' },
     summary: 'Draft questions by topic and assemble exam papers from a reusable question bank.',
     tags: ['React', 'MongoDB', 'Groq'],
     alt: 'Dashboard showing nine subjects, eighteen questions and two recent exam papers.',
@@ -170,11 +170,11 @@ const work = [
     slug: 'Starbucks',
     title: 'Starbucks Coffee Store',
     color: '#08764f',
-    preview: { image: 'starbucks.webp' },
+    preview: { recording: 'starbucks' },
     summary:
       'A college storefront project covering a coffee menu, shopping cart and order history.',
     tags: ['PHP', 'MySQL', 'JavaScript'],
-    alt: 'Starbucks storefront displaying a caramel Frappuccino and a selector for five drinks.',
+    alt: 'A floating Frappuccino cycles through five flavors on the Starbucks storefront.',
     problem:
       'How does a coffee order move from browsing a menu to a record a customer can revisit?',
     contribution:
@@ -187,7 +187,7 @@ const work = [
     slug: 'Digital_Birthday',
     title: 'Digital Birthday',
     color: '#098e84',
-    preview: { image: 'digital-birthday.webp' },
+    preview: { recording: 'digital-birthday' },
     summary:
       'An interactive birthday card with animated SVGs, hover effects and a keepsake letter.',
     tags: ['SVG', 'Animation'],
@@ -202,10 +202,10 @@ const work = [
     slug: 'BUTTERFLY_PROMISE',
     title: 'Butterfly Promise',
     color: '#df78a4',
-    preview: { image: 'butterfly.webp' },
+    preview: { recording: 'butterfly' },
     summary: 'A point of light draws a diamond ring in ASCII before a butterfly opens its wings.',
     tags: ['Python', 'NumPy', 'pygame-ce'],
-    alt: 'A butterfly with open wings drawn in glowing ASCII characters against black.',
+    alt: 'Glowing ASCII characters form a butterfly and a rotating diamond ring against black.',
     problem:
       'How can letters and symbols convey the shape and movement of a three-dimensional ring?',
     contribution:

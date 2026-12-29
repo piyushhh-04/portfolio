@@ -33,9 +33,12 @@ test('deep links, project dialogs, focus, history, real files', async ({ page, r
     await expect(dialog).toBeVisible()
     await expect(dialog.locator('h2')).toHaveText(p.title)
     for (const container of [card, dialog]) {
-      if ('image' in p.preview) {
+      if ('recording' in p.preview) {
         const screenshot = container.locator('.screenshot img')
-        await expect(screenshot).toHaveAttribute('src', '/images/projects/' + p.preview.image)
+        await expect(screenshot).toHaveAttribute(
+          'src',
+          '/images/projects/' + p.preview.recording + '.webp',
+        )
         await screenshot.evaluate((image: HTMLImageElement) => image.decode())
       } else {
         await expect(container.locator('.diagram > svg')).toHaveAttribute('aria-label', p.alt)
@@ -67,10 +70,114 @@ test('deep links, project dialogs, focus, history, real files', async ({ page, r
       .digest('hex'),
   ).toBe('fbc7ea0811febdba2947d176c5ec19cd0d0dafa6f55a6fd61664cf8f1521b8ef')
 })
+test('project clips load on reveal, loop inline and pause behind the open case', async ({
+  page,
+}) => {
+  const requests: string[] = []
+  page.on('request', (request) => {
+    if (request.url().endsWith('.mp4')) requests.push(request.url())
+  })
+  await page.goto('/#home')
+  await page.evaluate(() => document.fonts.ready)
+  const first = page.locator('article video').first()
+  await expect(page.locator('article video')).toHaveCount(8)
+  await expect(page.locator('.gallery-surface')).toHaveCSS('opacity', '0')
+  await expect(first).not.toBeInViewport()
+  expect(requests).toHaveLength(0)
+
+  await page.goto('/#projects')
+  await expect(first).toHaveCSS('opacity', '1')
+  const controls = page.locator('.gallery-controls')
+  await controls.getByRole('button', { name: 'Pause project previews' }).click()
+  await expect(first).toHaveJSProperty('paused', true)
+  await controls.getByRole('button', { name: 'Play project previews' }).click()
+  await expect(first).toHaveJSProperty('paused', false)
+
+  const coffee = page.locator('article').filter({ hasText: 'Starbucks Coffee Store' })
+  const clip = coffee.locator('video')
+  await expect(clip).not.toHaveAttribute('src')
+  await clip.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await expect(first).toHaveJSProperty('paused', true)
+  await expect(clip).toHaveAttribute('src', '/videos/projects/starbucks.mp4')
+  await expect(clip).toHaveCSS('opacity', '1')
+  await expect(clip).toHaveJSProperty('muted', true)
+  await expect(clip).toHaveJSProperty('loop', true)
+  await expect(clip).toHaveAttribute('playsinline')
+  await clip.evaluate((el: HTMLVideoElement) => {
+    el.currentTime = el.duration - 0.4
+  })
+  await expect.poll(() => clip.evaluate((el: HTMLVideoElement) => el.currentTime)).toBeLessThan(3)
+
+  await clip.evaluate((el: HTMLVideoElement) => {
+    el.currentTime = 4
+  })
+  await coffee.getByRole('button', { name: 'View Starbucks Coffee Store details' }).click()
+  const expanded = page.locator('.case video')
+  await expect(expanded).toHaveCSS('opacity', '1')
+  expect(await expanded.evaluate((el: HTMLVideoElement) => el.currentTime)).toBeGreaterThanOrEqual(
+    4,
+  )
+  await expect(clip).toHaveJSProperty('paused', true)
+  await expanded.evaluate((el: HTMLVideoElement) => {
+    el.currentTime = 7
+  })
+  await page.getByLabel('Close case study').click()
+  await expect(clip).toHaveJSProperty('paused', false)
+  expect(await clip.evaluate((el: HTMLVideoElement) => el.currentTime)).toBeGreaterThanOrEqual(7)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(page.locator('article video')).toHaveCount(0)
+  await expect(coffee.locator('.screenshot img')).toBeVisible()
+})
+test('all recorded projects play on a narrow screen and the case controls fit', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.goto('/#projects')
+  await page.evaluate(() => document.fonts.ready)
+  for (const [i, p] of projects.entries()) {
+    if (!('recording' in p.preview)) continue
+    const card = page.locator('article').nth(i)
+    const clip = card.locator('video')
+    await clip.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await expect(clip).toHaveAttribute('src', '/videos/projects/' + p.preview.recording + '.mp4')
+    await expect(clip).toHaveCSS('opacity', '1')
+    await expect(clip).toHaveJSProperty('paused', false)
+  }
+  await page.locator('article .media button').first().click()
+  const dialog = page.locator('dialog.case')
+  await expect(dialog.locator('video')).toHaveCSS('opacity', '1')
+  const title = dialog.locator('h2')
+  await expect(title).toHaveText('CommitVerse')
+  expect(
+    await title.evaluate((el) => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      return range.getClientRects().length
+    }),
+  ).toBe(1)
+  await dialog.getByRole('button', { name: 'Pause project previews' }).click()
+  await expect(dialog.locator('video')).toHaveJSProperty('paused', true)
+  await dialog.getByLabel('Close case study').click()
+  await expect(page.locator('article video').first()).toHaveJSProperty('paused', true)
+  await expect(page.getByRole('button', { name: 'Play project previews' })).toBeVisible()
+})
+test('project screenshots stay visible if autoplay is denied', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = () =>
+      Promise.reject(new DOMException('Blocked', 'NotAllowedError'))
+  })
+  await page.goto('/#projects')
+  const screen = page.locator('.screenshot').first()
+  await expect(screen.locator('video')).toHaveAttribute('src', '/videos/projects/commitverse.mp4')
+  await expect(screen.locator('video')).toHaveCSS('opacity', '0')
+  await screen.locator('img').evaluate((el: HTMLImageElement) => el.decode())
+  await expect(screen.locator('img')).toBeInViewport()
+})
 test('reduced motion, keyboard switch and form validation', async ({ page, browserName }) => {
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' })
   await page.goto('/')
   await expect(page.locator('.curtains,.pinned,.orbit')).toHaveCount(0)
+  await expect(page.locator('article video, .playback')).toHaveCount(0)
   await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
   await expect(page.locator('.skip')).toBeFocused()
   await page.keyboard.press('Enter')

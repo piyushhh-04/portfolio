@@ -91,14 +91,15 @@ export function Hero() {
       // Skip the covered artwork and inset border, retaining the outer rim and shadow.
       lens.classList.toggle('covered', fade === 1)
       // A single live gallery. Compensate for remaining travel until its natural position reaches the top.
-      // Zoom out from the actual first diagram, moving the crop back to the grid origin.
+      // Zoom out from the first preview, moving the crop back to the grid origin.
       const zoom = smooth((p - 0.23) / 0.5)
       const scale = (1 - zoom) * Math.max(width / fw, height / fh) + (zoom * width) / W
       const left = Math.max(0, (fx + fw / 2 - width / (2 * scale)) * (1 - zoom))
       const top = Math.max(0, (fy + fh / 2 - height / (2 * scale)) * (1 - zoom))
       const right = Math.max(0, W - left - width / scale)
+      // Keep the transparent gallery below the fold until the reveal starts.
       gallery.style.transform =
-        p === 1
+        p === 0 || p === 1
           ? ''
           : 'translate3d(' +
             (X - left * scale) +

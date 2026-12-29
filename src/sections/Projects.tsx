@@ -1,34 +1,112 @@
 import {
   useRef,
+  useEffect,
   useLayoutEffect,
   useState,
   createContext,
   useContext,
   type CSSProperties,
+  type RefObject,
 } from 'react'
 import { flushSync } from 'react-dom'
-import { ArrowUpRight, ArrowRight, X, LockKeyhole } from 'lucide-react'
+import { ArrowUpRight, ArrowRight, X, LockKeyhole, Pause, Play } from 'lucide-react'
 import { projects, type Project } from '../data/projects'
 import { Diagram } from '../components/Diagram'
 import { useMotion } from '../motion/Motion'
 export const ShowProject = createContext<(index: number) => void>(() => {})
+const Playback = createContext<{
+  paused: boolean
+  toggle: () => void
+  caseOpen: boolean
+  positions: RefObject<Map<string, number>>
+}>(null!)
 
 function projectStyle(p: Project) {
   return { '--project-color': p.color } as CSSProperties
 }
 
-function Preview({ p }: { p: Project }) {
-  if ('image' in p.preview) {
-    return (
-      <div className="project-preview screenshot">
-        <img
-          src={'/images/projects/' + p.preview.image}
-          alt={p.alt}
-          loading="lazy"
-          decoding="async"
-        />
-      </div>
+function PlaybackToggle() {
+  const { reduced } = useMotion()
+  const { paused, toggle } = useContext(Playback)
+  if (reduced) return null
+  const label = paused ? 'Play project previews' : 'Pause project previews'
+  return (
+    <button className="icon playback" onClick={toggle} aria-label={label} title={label}>
+      {paused ? <Play size={17} /> : <Pause size={17} />}
+    </button>
+  )
+}
+
+function Recording({ name, alt, detail }: { name: string; alt: string; detail: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null)
+  const { reduced } = useMotion()
+  const { paused, caseOpen, positions } = useContext(Playback)
+  const enabled = !reduced && !paused && detail === caseOpen
+
+  useEffect(() => {
+    const video = ref.current
+    if (!video || !enabled) return
+    const times = positions.current
+    let visible = false
+    const sync = () => {
+      if (!visible || document.hidden) {
+        video.pause()
+        return
+      }
+      if (!video.hasAttribute('src')) video.src = '/videos/projects/' + name + '.mp4'
+      // Continue at the same point when moving between the card and its expanded view.
+      const time = times.get(name)
+      if (time !== undefined) {
+        video.currentTime = time
+        times.delete(name)
+      }
+      video.play().catch(() => {
+        // A browser can block autoplay or interrupt play() when the card leaves the screen.
+        // The screenshot remains visible until the first playing event.
+      })
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting && entry.intersectionRatio >= 0.1
+        sync()
+      },
+      { threshold: 0.1 },
     )
+    observer.observe(video)
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', sync)
+      video.pause()
+      if (video.currentTime > 0) times.set(name, video.currentTime)
+    }
+  }, [enabled, name, positions])
+
+  return (
+    <div className="project-preview screenshot">
+      <div className="preview-screen">
+        <img src={'/images/projects/' + name + '.webp'} alt={alt} loading="lazy" decoding="async" />
+        {!reduced && (
+          <video
+            ref={ref}
+            aria-hidden="true"
+            muted
+            loop
+            playsInline
+            disablePictureInPicture
+            preload="none"
+            onPlaying={(event) => event.currentTarget.classList.add('started')}
+            onError={(event) => event.currentTarget.classList.remove('started')}
+          />
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Preview({ p, detail = false }: { p: Project; detail?: boolean }) {
+  if ('recording' in p.preview) {
+    return <Recording key={p.slug} name={p.preview.recording} alt={p.alt} detail={detail} />
   }
   return (
     <div className={'project-preview diagram ' + p.preview.diagram}>
@@ -158,7 +236,10 @@ export function Projects() {
             <h2 tabIndex={-1} id="selected">
               Selected <em>work.</em>
             </h2>
-            <span className="label">01 — {projects.length}</span>
+            <div className="gallery-controls">
+              <PlaybackToggle />
+              <span className="label">01 — {projects.length}</span>
+            </div>
           </div>
           <div className="gallery">
             {projects.map((p, i) => (
@@ -173,6 +254,8 @@ export function Projects() {
 }
 export function ProjectProvider({ children }: { children: React.ReactNode }) {
   const [index, setIndex] = useState<number | null>(null)
+  const [paused, setPaused] = useState(false)
+  const positions = useRef(new Map<string, number>())
   const dialog = useRef<HTMLDialogElement>(null),
     origin = useRef<HTMLElement | null>(null)
   const { lock, unlock, reduced } = useMotion()
@@ -202,55 +285,62 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
     } else update()
   }
   return (
-    <ShowProject.Provider value={show}>
-      {children}
-      <dialog
-        ref={dialog}
-        className="case"
-        aria-labelledby="case-title"
-        data-lenis-prevent=""
-        onClick={(e) => {
-          if (e.target === dialog.current) dialog.current.close()
-        }}
-        onClose={() => {
-          unlock('dialog')
-          origin.current?.focus({ preventScroll: true })
-          setIndex(null)
-        }}
-      >
-        {p && index !== null && (
-          <div style={projectStyle(p)}>
-            <Preview p={p} />
-            <button
-              className="icon close"
-              onClick={() => dialog.current?.close()}
-              aria-label="Close case study"
-            >
-              <X />
-            </button>
-            <div className="story">
-              <h2 id="case-title" tabIndex={-1}>
-                {p.title}
-              </h2>
-              <Tags p={p} />
-              {Object.entries({
-                'The problem': p.problem,
-                'My contribution': p.contribution,
-                'How it works': p.process,
-                Result: p.result,
-              }).map(([label, value]) => (
-                <div key={label}>
-                  <h3>{label}</h3>
-                  <p>{value}</p>
+    <Playback.Provider
+      value={{ paused, toggle: () => setPaused((value) => !value), caseOpen: !!p, positions }}
+    >
+      <ShowProject.Provider value={show}>
+        {children}
+        <dialog
+          ref={dialog}
+          className="case"
+          aria-labelledby="case-title"
+          data-lenis-prevent=""
+          onClick={(e) => {
+            if (e.target === dialog.current) dialog.current.close()
+          }}
+          onClose={() => {
+            unlock('dialog')
+            origin.current?.focus({ preventScroll: true })
+            setIndex(null)
+          }}
+        >
+          {p && index !== null && (
+            <div style={projectStyle(p)}>
+              <Preview p={p} detail />
+              <div className="case-controls">
+                {'recording' in p.preview && <PlaybackToggle />}
+                <button
+                  className="icon close"
+                  onClick={() => dialog.current?.close()}
+                  aria-label="Close case study"
+                >
+                  <X />
+                </button>
+              </div>
+              <div className="story">
+                <h2 id="case-title" tabIndex={-1}>
+                  {p.title}
+                </h2>
+                <Tags p={p} />
+                {Object.entries({
+                  'The problem': p.problem,
+                  'My contribution': p.contribution,
+                  'How it works': p.process,
+                  Result: p.result,
+                }).map(([label, value]) => (
+                  <div key={label}>
+                    <h3>{label}</h3>
+                    <p>{value}</p>
+                  </div>
+                ))}
+                <div className="actions">
+                  <Sources p={p} />
                 </div>
-              ))}
-              <div className="actions">
-                <Sources p={p} />
               </div>
             </div>
-          </div>
-        )}
-      </dialog>
-    </ShowProject.Provider>
+          )}
+        </dialog>
+      </ShowProject.Provider>
+    </Playback.Provider>
   )
 }
