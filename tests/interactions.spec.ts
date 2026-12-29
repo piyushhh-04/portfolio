@@ -169,33 +169,27 @@ for (const theme of ['light', 'dark'] as const) {
       const box = (await link.boundingBox())!
       const x = box.x + box.width / 2,
         y = box.y + box.height / 2
-      const svg = link.locator('.strands')
+      const ink = link.locator('canvas')
+      await expect(link).toHaveAttribute('data-venom-ready', '')
+      await expect(ink).toBeVisible()
       await page.mouse.move(x + 390, y)
-      await expect(svg).toHaveCSS('visibility', 'hidden')
+      await expect(link).not.toHaveAttribute('data-pulling', '')
       // Jump straight to a point outside the link. No hover or click is required.
       await page.mouse.move(x + box.width / 2 + 87, y + 12)
-      await expect(svg).toHaveCSS('visibility', 'visible')
+      await expect(link).toHaveAttribute('data-pulling', '')
+      await expect(link).toHaveCSS('cursor', 'pointer')
       expect(await link.evaluate((el) => el.matches(':hover'))).toBe(false)
-      await expect(link.locator('.fibre path[d]')).toHaveCount(5)
-      const tip = svg.locator('circle')
-      await expect(tip).toHaveCSS('opacity', '1')
-      expect(Number(await tip.getAttribute('cx'))).toBeCloseTo(box.width / 2 + 87, -1)
-      expect(Number(await tip.getAttribute('cy'))).toBeCloseTo(12, -1)
-      const paths = await link
-        .locator('.fibre path')
-        .evaluateAll((els) => els.map((el) => el.getAttribute('d')))
-      expect(paths.every((d) => d && !/NaN|Infinity/.test(d))).toBeTruthy()
-      expect(new Set(paths).size).toBe(5)
+      expect(await ink.evaluate((element: HTMLCanvasElement) => element.width)).toBeGreaterThan(0)
+      expect(await ink.evaluate((element: HTMLCanvasElement) => element.height)).toBeGreaterThan(0)
       await page.mouse.move(x + box.width / 2 + 193, y + 6)
-      await expect.poll(async () => Number(await tip.getAttribute('cx'))).toBeCloseTo(box.width / 2 + 193, -1)
-      await expect(svg).toHaveCSS('visibility', 'visible')
+      await expect(link).toHaveAttribute('data-pulling', '')
       await page.mouse.move(x + 390, y)
-      await expect(svg).toHaveCSS('visibility', 'hidden')
+      await expect(link).not.toHaveAttribute('data-pulling', '')
       await page.mouse.move(x + box.width / 2 + 75, y)
-      await expect(svg).toHaveCSS('visibility', 'visible')
+      await expect(link).toHaveAttribute('data-pulling', '')
       await link.focus()
       await page.keyboard.press('Escape')
-      await expect(svg).toHaveCSS('visibility', 'hidden')
+      await expect(link).not.toHaveAttribute('data-pulling', '')
       await expect(link).toBeFocused()
     }
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme })
@@ -204,6 +198,6 @@ for (const theme of ['light', 'dark'] as const) {
     const r = (await contact.boundingBox())!
     await page.mouse.move(r.x + r.width + 80, r.y + 10)
     await expect(contact).not.toHaveAttribute('data-pulling', '')
-    await expect(contact.locator('.strands')).toHaveCSS('visibility', 'hidden')
+    await expect(contact.locator('canvas')).toBeVisible()
   })
 }

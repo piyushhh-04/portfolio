@@ -167,7 +167,9 @@ test('pointer studies', async ({ page }) => {
         })
         expect(distance).toBeLessThanOrEqual(6.01)
       }
-      if (name === 'venom') await expect(target.locator('.strands path[d]')).toHaveCount(5)
+      if (name === 'venom') {
+        await expect(target.locator('canvas')).toBeVisible()
+      }
       await page.screenshot({
         path: out + '/' + name + i + '.png',
         clip: {
@@ -186,14 +188,14 @@ test('pointer studies', async ({ page }) => {
   await page.waitForTimeout(450)
   await study('#contact .venom', 'venom')
   await page.evaluate(() => window.dispatchEvent(new Event('blur')))
-  await expect(page.locator('#contact .strands')).toHaveCSS('visibility', 'hidden')
+  await expect(page.locator('#contact .venom')).not.toHaveAttribute('data-pulling', '')
   await study('.metal', 'metal')
   await page.locator('#contact .venom').hover()
   const r = (await page.locator('#contact .venom').boundingBox())!
   await page.mouse.move(r.x + r.width + 80, r.y - 60, { steps: 12 })
   await page.screenshot({ path: out + '/diagonal.png' })
   await page.getByLabel('Copy email').hover()
-  await expect(page.locator('#contact .strands')).toHaveCSS('visibility', 'hidden')
+  await expect(page.locator('#contact .venom')).not.toHaveAttribute('data-pulling', '')
 })
 test('200 percent equivalent reflow', async ({ browser }) => {
   const page = await browser.newPage({

@@ -1,6 +1,6 @@
 // Adapted from the transparent Canvas renderer in VenomButton.tsx.
 // All positions are local to the glass. Its containing PDF link stays in the layout.
-import { R, canvas, clamp, cursorArtwork, gauss, glassArtwork, mix, smooth } from './venomArt'
+import { R, canvas, clamp, gauss, glassArtwork, mix, smooth } from './venomArt'
 
 type Pen = CanvasRenderingContext2D
 type P = { x: number; y: number }
@@ -161,6 +161,7 @@ export function mountVenom(
     index: number
     seed: number
     offset: number
+    short: boolean
 
     midX: ReturnType<typeof spring>
     midY: ReturnType<typeof spring>
@@ -176,15 +177,15 @@ export function mountVenom(
     broken: NodeP[]
     tail: P
   }
-  const strands: Rope[] = [-34, -16, -0.4, 16, 36].map((offset, i) => ({
+  const strands: Rope[] = [-54, -27, -0.4, 27, 54].map((offset, i) => ({
     index: i,
     offset,
     seed: [2.2, 4.41, 0.57, 3.19, 5.6][i],
-
+    short: false,
     midX: spring(0.07 + (i % 3) * 0.025, 0.82),
     midY: spring(0.07 + (i % 3) * 0.025, 0.82),
-    weight: ([4, 6, 7.5, 5, 3.5][i] * R) / 44,
-    radius: [1.95, 1.28, 1.66, 0.91, 1.32][i] * 0.95,
+    weight: [2.65, 2.95, 3.25, 2.7, 2.6][i],
+    radius: [1.2, 1.08, 1.42, 1.02, 1.18][i],
     lockAt: [87, 106, 100, 74, 94][i],
     snapAt: [193, 222, 243, 150, 181][i],
     phase: 'idle',
@@ -195,7 +196,27 @@ export function mountVenom(
     broken: [],
     tail: pt(),
   }))
-  const hasWeb = () => strands.some((s) => s.phase === 'bound' || s.phase === 'growing')
+  const smallStrands: Rope[] = [-40, -13, 13, 40].map((offset, i) => ({
+    index: strands.length + i,
+    offset,
+    seed: [0.92, 2.71, 4.14, 5.63][i],
+    short: true,
+    midX: spring(0.075 + (i % 2) * 0.018, 0.83),
+    midY: spring(0.075 + (i % 2) * 0.018, 0.83),
+    weight: [1.55, 1.75, 1.48, 1.6][i],
+    radius: [0.82, 0.94, 0.78, 0.88][i],
+    lockAt: [116, 121, 112, 118][i],
+    snapAt: [164, 174, 158, 169][i],
+    phase: 'idle',
+    age: 0,
+    anchor: 0,
+    velocity: 0,
+    path: [],
+    broken: [],
+    tail: pt(),
+  }))
+  const ropes = [...strands, ...smallStrands]
+  const hasWeb = () => ropes.some((s) => s.phase === 'bound' || s.phase === 'growing')
   function sample(path: NodeP[], t: number): NodeP {
     const u = clamp(t) * (path.length - 1),
       i = min(floor(u), path.length - 2)
@@ -218,7 +239,7 @@ export function mountVenom(
     const i = s.index
     let arc = nearArc(tip) + clamp(tip.x / A, -1, 1) * clamp(tip.y / 69, -1, 1) * min(A * 0.36, 15)
     const t = clock * (0.81 + i * 0.06) + s.seed
-    const fan = mix(0.48, 1, smooth(-13, 42, gap)) * 0.85
+    const fan = mix(0.75, 1.2, smooth(-13, 42, gap)) * 0.85
     const organic = 2.2
     arc += fan * (s.offset + organic * (3.2 * sin(t) + 2.15 * cos(t * 1.96))) + 2 * sin(1.9 * t)
     if (s.phase === 'snapping' && s.age > 0.19 + 0.014 * i) s.phase = 'idle'
@@ -248,9 +269,21 @@ export function mountVenom(
     const n = normal(rootPoint)
     const dir = unit(tip.x - rootPoint.x, tip.y - rootPoint.y)
     const side = pt(-dir.y, dir.x)
-    const grip = rotate(pt([-1.3, 2, -1, 4.5, 0.5][i], [4.5, 8, 3, 8.4, 1.9][i]), turn)
-    let end = pt(tip.x + grip.x, tip.y + grip.y)
-    if (!mouse) end = pt(tip.x, tip.y)
+    const grip = s.short
+      ? pt(1.8 * sin(s.seed * 2), 1.8 * cos(s.seed * 2))
+      : rotate(pt((i - 2) * 3.2, [4.5, 8, 3, 8.4, 1.9][i]), turn)
+    let end: P
+    if (s.short) {
+      const shortReach = min(dist(rootPoint, tip), 31 + 9 * (0.5 + 0.5 * sin(t * 1.3)))
+      const heading = rotate(dir, 0.16 * sin(t + s.seed))
+      end = pt(
+        rootPoint.x + heading.x * shortReach + grip.x,
+        rootPoint.y + heading.y * shortReach + grip.y,
+      )
+    } else {
+      end = pt(tip.x + grip.x, tip.y + grip.y)
+      if (!mouse) end = tip
+    }
     const len = dist(rootPoint, end)
     const stress = smooth(40, s.snapAt + 20, len)
     const pull = clamp(
@@ -259,14 +292,16 @@ export function mountVenom(
       min(67, len * 0.68),
     )
     const delay = (1.04 - 0.34 * sin(i * 2.5)) * (1 - 0.42 * stress)
-    const flex = (1 - stress * 0.78) * min(len * 0.135, 9.2)
+    const flex = (1 - stress * 0.78) * min(len * 0.16, 11.5)
     const arch = flex * (sin(t * 1.4) * 0.94 + 0.35 * cos(2.7 * t) + s.offset * 0.014)
     const bulge = clamp(0.08 * len, 1.1, 8.3) * (1 - stress * 0.83)
+    const bounceAge = max(0, s.age - i * 0.021)
+    const bounce = (s.short ? 3 : 2.35) * sin(bounceAge * 20) * exp(-bounceAge * 5.2)
 
     // The grip stays under the finger. The HTML tip and independent Bézier
     // springs move the body of each thread, including when the hand reverses.
     const center = along(rootPoint, end, 0.5)
-    const sag = 30 * (R / 44) * (1 - stretch) * smooth(0, R, len)
+    const sag = 37 * (R / 44) * (1 - stretch) * smooth(0, R, len)
     const dx = s.midX.step(center.x + (lag.x - tip.x) / 2, dt) - center.x
     const dy = s.midY.step(center.y + (lag.y - tip.y) / 2 + sag, dt) - center.y
     const bend = min(1, (len * 0.68) / (hypot(dx, dy) || 1))
@@ -285,8 +320,9 @@ export function mountVenom(
       const u = j / N
       const bow = sin(PI * u)
       const kink = flex * (0.34 * sin(6.6 * u + 1.9 * t) + 0.13 * cos(10 * u - 3 * t))
-      const wave = bow * (arch + kink + pull * delay * (0.68 + 0.4 * u)) * smooth(0, 7, len * u)
-      const flare = (1 - u) * bow * 2.65 * bulge
+      const wave =
+        bow * (arch + kink + pull * delay * (0.68 + 0.4 * u) + bounce) * smooth(0, 7, len * u)
+      const flare = (1 - u) * bow * (s.short ? 1.5 : 1.9) * bulge
 
       const bezier = 2 * u * (1 - u) * bend
       const x = mix(rootPoint.x, end.x, u) + bezier * dx + side.x * wave + n.x * flare
@@ -303,9 +339,9 @@ export function mountVenom(
             0.066 * sin(26 * u - 2.7 * t) +
             0.061 * cos(u * len * 0.73 + t) +
             0.033 * sin(55 * u + 2.8 * t)) +
-        4.2 * exp(-max(0, u * len - 4) / 4.4) +
-        2.85 * exp((-(1 - u) * len) / 6) +
-        0.32 * gauss((u - 0.31 - 0.17 * sin(t)) / 0.039)
+        (s.short ? 2.3 : 2.8) * exp(-max(0, u * len - 4) / 4.4) +
+        (s.short ? 1.45 : 1.75) * exp((-(1 - u) * len) / 6) +
+        0.18 * gauss((u - 0.31 - 0.17 * sin(t)) / 0.039)
       path.push({ x, y, r: radius })
     }
     s.path = path
@@ -337,13 +373,7 @@ export function mountVenom(
     if (s.phase === 'growing') {
       const f = smooth(0.007, 0.125 + s.index * 0.015, s.age)
       if (f < 0.01 || s.path.length < 2) return
-      const part = 0.54 + 0.11 * sin(seed)
-      if (f > 0.91) {
-        add(s.path)
-        return
-      }
-      add(segment(s.path, 0, part * f * 1.11, false))
-      add(segment(s.path, 1 - (1 - part) * f * 1.11, 1, true))
+      add(segment(s.path, 0, f, false))
       return
     }
     if (s.broken.length < 2) return
@@ -398,41 +428,54 @@ export function mountVenom(
         path.push({
           x: v.x + dir.x * lift,
           y: v.y + dir.y * lift,
-          r: f * (0.28 + 1.35 * (2 * u - 1) ** 6 + 0.11 * cos(19 * u + phase)),
+          r: f * (0.12 + 0.48 * (2 * u - 1) ** 6 + 0.06 * cos(19 * u + phase)),
         })
       }
       drawList.push({ path, seed, silk: true })
     }
   }
-  function whiskers(gap: number) {
-    const active = hasWeb()
-    for (let i = 0; i < 5; i++) {
-      const phase = clock * (1.4 + i * 0.23) + i * 2.37
-      const lively = active ? 1 : 0.38 * max(0, 1 - idleFor / 0.36)
-      const angle = active
-        ? nearArc(tip) + (i % 2 === 0 ? 1 : -1) * (32 + 6 * i + 10 * sin(phase))
-        : clock * 18 + (i * perimeter) / 5
-      const env = active
-        ? smooth(-0.63, 0.98, sin(phase)) * (1 - smooth(71, 171, gap))
-        : smooth(0.74, 1, sin(phase * 0.62))
-      const length = lively * (active ? 20 : 15) * env
-      if (length < 1.1) continue
-      const a = rim(angle, 4.2),
-        d = normal(a),
-        toward = unit(tip.x - a.x, tip.y - a.y)
-      const k = active ? 0.38 : 0
-      const n = unit(mix(d.x, toward.x, k), mix(d.y, toward.y, k))
-      const path: NodeP[] = []
-      for (let j = 0; j <= 12; j++) {
-        const u = j / 12,
-          bend = length * sin(u * PI * 0.96) * 0.235 * sin(phase * 2.5 + i)
-        path.push({
-          x: a.x + length * n.x * u - bend * n.y,
-          y: a.y + length * n.y * u + bend * n.x,
-          r: (0.14 + 1.4 * (1 - u) ** 1.2 + 3.1 * (1 - u) ** 7) * min(1, length / 6),
-        })
+  const webLinks = [
+    { a: 0, b: 5, at: 0.22, bt: 0.76, seed: 1.7, rate: 1.15 },
+    { a: 1, b: 6, at: 0.28, bt: 0.69, seed: 4.3, rate: 0.92 },
+    { a: 3, b: 7, at: 0.31, bt: 0.74, seed: 2.8, rate: 1.31 },
+    { a: 4, b: 8, at: 0.24, bt: 0.81, seed: 5.1, rate: 1.04 },
+  ] as const
+  function webJoins(gap: number) {
+    const reach = 1 - smooth(112, 190, gap)
+    if (reach < 0.01) return
+    for (const link of webLinks) {
+      const a = ropes[link.a],
+        b = ropes[link.b]
+      if (a.phase !== 'bound' || b.phase !== 'bound') continue
+      const phase = clock * link.rate + link.seed
+      const pulse = (0.32 + 0.68 * max(0, sin(phase)) ** 1.7) * reach
+      if (reach < 0.035) continue
+      const p = sample(a.path, link.at + 0.025 * sin(phase * 0.83))
+      const q = sample(b.path, link.bt + 0.025 * cos(phase * 0.71))
+      const span = dist(p, q)
+      if (span < 3 || span > 46) continue
+      const side = unit(q.x - p.x, q.y - p.y)
+      const lift = (2.2 + 1.2 * sin(phase * 1.37)) * pulse
+      const joint = pt(
+        (p.x + q.x) / 2 - side.y * lift,
+        (p.y + q.y) / 2 + side.x * lift,
+      )
+      for (const [start, end, offset] of [
+        [p, joint, 0],
+        [q, joint, 1.8],
+      ] as const) {
+        const path: NodeP[] = []
+        const bend = 1.4 * sin(phase + offset) * pulse
+        for (let j = 0; j <= 8; j++) {
+          const u = j / 8
+          path.push({
+            x: mix(start.x, end.x, u) - side.y * sin(PI * u) * bend,
+            y: mix(start.y, end.y, u) + side.x * sin(PI * u) * bend,
+            r: pulse * (0.17 + 0.28 * sin(PI * u)),
+          })
+        }
+        drawList.push({ path, seed: link.seed + offset, silk: true })
       }
-      drawList.push({ path, seed: i * 1.1, silk: false })
     }
   }
   // Project each ribbon onto the ground. The tip and root have different
@@ -635,7 +678,7 @@ export function mountVenom(
       light(g, x * 0.72, y * 0.56, 28, 17, '199,218,246', smooth(14, -17, gap) * 0.17 * move)
     }
     // At a root the exterior glint rolls over a small pool of fluid.
-    for (const s of strands) {
+    for (const s of ropes) {
       if (!s.path.length || s.phase === 'idle' || s.phase === 'snapping') continue
       const a = rim(s.anchor, 0.9),
         n = normal(a)
@@ -675,8 +718,8 @@ export function mountVenom(
 
   let z = 1,
     px = 1
-  const reach = max(...strands.map((s) => s.snapAt))
-  const catchRadius = max(...strands.map((s) => s.lockAt))
+  const reach = max(...ropes.map((s) => s.snapAt))
+  const catchRadius = max(...ropes.map((s) => s.lockAt))
 
   function paint(dt: number, first = false) {
     const gap = edge(pointerPos)
@@ -697,7 +740,7 @@ export function mountVenom(
     const ease = (r: number) => (first || reduced ? 1 : 1 - exp(-dt * r))
     lamp = along(lamp, target, ease(14.7))
 
-    for (const s of strands) plan(s, dt, active, gap)
+    for (const s of ropes) plan(s, dt, active, gap)
     const bound = hasWeb()
     const hand = bound || (active && gap < 1)
     const show = active && mouse && (hand || gap < 186)
@@ -721,9 +764,9 @@ export function mountVenom(
     drawList.length = 0
 
     if (!reduced && !first) {
-      for (const s of strands) collect(s)
+      for (const s of ropes) collect(s)
       capillaries(gap)
-      if (bound) whiskers(gap)
+      if (bound) webJoins(gap)
     }
     g.setTransform(1, 0, 0, 1, 0, 0)
     g.clearRect(0, 0, ink.width, ink.height)
@@ -740,17 +783,9 @@ export function mountVenom(
     }
     g.globalAlpha = 1
     shadowWeb()
-    if (show) {
-      const { gloveShade, arrowShade } = cursorArtwork()
-      g.save()
-      g.translate(tip.x, tip.y)
-      g.rotate(turn)
-      g.drawImage(hand ? gloveShade : arrowShade, -76, -90, 152, 180)
-      g.restore()
-    }
     for (const thread of drawList) tube(thread)
 
-    if (!mouse && bound && gap > 0) {
+    if (bound && gap > 0) {
       const drop = 5.2 * smooth(0, 8, gap)
       g.save()
       g.translate(tip.x, tip.y)
@@ -768,24 +803,6 @@ export function mountVenom(
       g.restore()
     }
     glass(gap)
-    if (show) {
-      const { glove, pointer } = cursorArtwork()
-      g.save()
-      g.translate(tip.x, tip.y)
-      g.rotate(turn * 0.96)
-      if (bound) {
-        // A rounded collar hides the cut ends where strands meet the fingertip.
-        g.fillStyle = dark ? '#dce5f3' : '#060507'
-        g.beginPath()
-        g.ellipse(0.4, 6.3, 6.16, 7.61, 0, 0, 2 * PI)
-        g.fill()
-        light(g, -3.7, 1.3, 1.41, 2.44, '237,244,255', 0.66, 0.75)
-      }
-      const squeeze = 1 - 0.056 * pressure
-      g.scale(squeeze, squeeze)
-      g.drawImage(hand ? glove : pointer, -37, -50, 74, 100)
-      g.restore()
-    }
   }
 
   let visible = false,
@@ -822,7 +839,7 @@ export function mountVenom(
     lightPower = lift = pressure = impulse = turn = spin = 0
     pointerPos = pt()
     for (const s of [leanX, leanY, tipX, tipY, grow]) s.reset()
-    for (const strand of strands) {
+    for (const strand of ropes) {
       strand.phase = 'idle'
       strand.path = []
       strand.broken = []
@@ -875,7 +892,7 @@ export function mountVenom(
     if (edge(next) > reach || !box.height || box.bottom <= 0 || box.top >= innerHeight)
       return exit()
     if (!pointerIn || dist(next, pointerPos) > 290) {
-      for (const s of strands) {
+      for (const s of ropes) {
         if (s.phase === 'bound' || s.phase === 'growing') release(s)
       }
       tipX.reset(next.x)

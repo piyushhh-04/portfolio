@@ -117,14 +117,14 @@
   max-width: none;
 }
 @media (forced-colors: none) {
+  .venom[data-venom-cursor] {
+    cursor: pointer;
+  }
   .venom[data-venom-ready] > span {
     opacity: 0;
   }
   .venom[data-venom-ready] canvas {
     display: block;
-  }
-  .venom[data-venom-cursor] {
-    cursor: none;
   }
   .custom:has(.venom[data-venom-cursor]) .cursor {
     display: none;
