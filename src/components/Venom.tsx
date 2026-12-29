@@ -21,7 +21,12 @@ function bindVenom(el: HTMLAnchorElement) {
     lightY = 0,
     glow = 0,
     lastMove = 0,
-    clock = 0
+    clock = 0,
+    jellyX = 0,
+    jellyY = 0,
+    jellyVX = 0,
+    jellyVY = 0
+  const face = el.querySelector<HTMLElement>('.goo-face')!
 
   function render(now: number) {
     const dt = Math.min(0.04, (now - last) / 1000) || 1 / 60
@@ -35,6 +40,21 @@ function bindVenom(el: HTMLAnchorElement) {
     lightX += ((x / distance) * energy - lightX) * follow
     lightY += ((y / distance) * energy - lightY) * follow
     glow += (energy - glow) * follow
+    // Let the glass lag behind the pointer like a heavy gel capsule. The
+    // pointer tip stays exact while the face flexes and settles on its own.
+    const pull = caught ? Math.min(1, Math.hypot(x, y) / (r * 5.2)) : 0
+    const targetX = x * 0.12 * pull
+    const targetY = y * 0.14 * pull
+    jellyVX += ((targetX - jellyX) * 88 - jellyVX * 17) * dt
+    jellyVY += ((targetY - jellyY) * 88 - jellyVY * 17) * dt
+    jellyX += jellyVX * dt
+    jellyY += jellyVY * dt
+    if (Math.abs(jellyX) + Math.abs(jellyY) + Math.abs(jellyVX) + Math.abs(jellyVY) > 0.015) {
+      face.style.transform = `translate3d(${jellyX}px,${jellyY}px,0) scale(${1 + pull * 0.05},${1 - pull * 0.04})`
+    } else {
+      jellyX = jellyY = jellyVX = jellyVY = 0
+      face.style.removeProperty('transform')
+    }
     glass.style.transform = `translate3d(${lightX * 27}%,${lightY * 20}%,0) rotate(${lightX * lightY * -12}deg)`
     rim.style.transform = `translate3d(${lightX * 51}%,${lightY * 51}%,0)`
     glass.style.opacity = String(glow)
@@ -52,7 +72,10 @@ function bindVenom(el: HTMLAnchorElement) {
     tip.style.opacity = pulling && threads.some((t) => t.joined) ? '1' : '0'
 
     // No idle ticker. Let the final ripples settle after the pointer stops.
-    if (now - lastMove < 950 && (caught || active || glow > 0.003)) {
+    if (
+      now - lastMove < 950 &&
+      (caught || active || glow > 0.003 || Math.abs(jellyX) + Math.abs(jellyY) + Math.abs(jellyVX) + Math.abs(jellyVY) > 0.015)
+    ) {
       frame = requestAnimationFrame(render)
     } else {
       last = 0
@@ -75,7 +98,8 @@ function bindVenom(el: HTMLAnchorElement) {
     if (!caught && !frame && !glow) return
     release()
     cancelAnimationFrame(frame)
-    last = frame = lightX = lightY = glow = 0
+    last = frame = lightX = lightY = glow = jellyX = jellyY = jellyVX = jellyVY = 0
+    face.style.removeProperty('transform')
     svg.style.visibility = 'hidden'
     glass.style.opacity = rim.style.opacity = '0'
     // Drain the old spring state so re-entry after scrolling starts at the new rim.
