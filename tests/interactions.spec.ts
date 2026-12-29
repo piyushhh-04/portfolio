@@ -151,3 +151,59 @@ for (const width of [1440, 390, 375, 320])
       await page.close()
     })
   }
+
+for (const theme of ['light', 'dark'] as const) {
+  test('résumé threads catch before hover and release in ' + theme, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'no-preference' })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/#home')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    for (const section of ['home', 'contact']) {
+      const link = page.locator('#' + section + ' .venom')
+      if (section === 'contact') {
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+      }
+      await expect(link).toBeInViewport({ ratio: 1 })
+      await expect(link).toHaveAttribute('href', '/Piyush-Rathod.pdf')
+      await expect(link).toHaveAttribute('target', '_blank')
+      const box = (await link.boundingBox())!
+      const x = box.x + box.width / 2,
+        y = box.y + box.height / 2
+      const svg = link.locator('.strands')
+      await page.mouse.move(x + 390, y)
+      await expect(svg).toHaveCSS('visibility', 'hidden')
+      // Jump straight to a point outside the link. No hover or click is required.
+      await page.mouse.move(x + box.width / 2 + 87, y + 12)
+      await expect(svg).toHaveCSS('visibility', 'visible')
+      expect(await link.evaluate((el) => el.matches(':hover'))).toBe(false)
+      await expect(link.locator('.fibre path[d]')).toHaveCount(5)
+      const tip = svg.locator('circle')
+      await expect(tip).toHaveCSS('opacity', '1')
+      expect(Number(await tip.getAttribute('cx'))).toBeCloseTo(box.width / 2 + 87, -1)
+      expect(Number(await tip.getAttribute('cy'))).toBeCloseTo(12, -1)
+      const paths = await link
+        .locator('.fibre path')
+        .evaluateAll((els) => els.map((el) => el.getAttribute('d')))
+      expect(paths.every((d) => d && !/NaN|Infinity/.test(d))).toBeTruthy()
+      expect(new Set(paths).size).toBe(5)
+      await page.mouse.move(x + box.width / 2 + 193, y + 6)
+      await expect.poll(async () => Number(await tip.getAttribute('cx'))).toBeCloseTo(box.width / 2 + 193, -1)
+      await expect(svg).toHaveCSS('visibility', 'visible')
+      await page.mouse.move(x + 390, y)
+      await expect(svg).toHaveCSS('visibility', 'hidden')
+      await page.mouse.move(x + box.width / 2 + 75, y)
+      await expect(svg).toHaveCSS('visibility', 'visible')
+      await link.focus()
+      await page.keyboard.press('Escape')
+      await expect(svg).toHaveCSS('visibility', 'hidden')
+      await expect(link).toBeFocused()
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme })
+    const contact = page.locator('#contact .venom')
+    await contact.hover()
+    const r = (await contact.boundingBox())!
+    await page.mouse.move(r.x + r.width + 80, r.y + 10)
+    await expect(contact).not.toHaveAttribute('data-pulling', '')
+    await expect(contact.locator('.strands')).toHaveCSS('visibility', 'hidden')
+  })
+}

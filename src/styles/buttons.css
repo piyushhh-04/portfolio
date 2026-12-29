@@ -80,61 +80,125 @@
     inset 0 0 0 1px #fffd,
     0 2px 5px #14151b33;
 }
+/* The link is the fixed hit area. Only the light inside the lens follows a pull. */
 .venom {
+  --resin: #090a0c;
+  --specular: #dceaff;
+  --thread-shadow: #04050a4a;
+  --rim-light: #e7efff;
+  --glaze: #a6c3e846;
   position: relative;
   isolation: isolate;
   display: inline-flex;
   flex: none;
-  border-radius: 44px;
+  border-radius: 99px;
   vertical-align: middle;
 }
 .routes .venom {
   margin: 42px 0;
 }
 .venom .goo-face {
-  display: inline-flex;
+  display: inline-grid;
+  place-items: center;
   position: relative;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
+  isolation: isolate;
+  overflow: hidden;
   min-height: 58px;
-  padding: 0 24px;
+  min-width: 140px;
+  padding: 0 28px;
   border-radius: inherit;
-  font-weight: 800;
-  letter-spacing: 0.055em;
-  color: white;
-  text-transform: uppercase;
-  text-shadow:
-    0 2px 3px #000,
-    0 0 12px #fff5;
-  background: linear-gradient(#232327, #070708 45%, #000 75%, #17171b);
+  color: #fafafa;
+  background:
+    radial-gradient(ellipse 10% 104% at 14% 12%, #91add849, transparent 68%),
+    radial-gradient(ellipse 9% 69% at 12% 59%, #7c806339, transparent 81%),
+    linear-gradient(
+      103deg,
+      transparent 6%,
+      #a6c4f20e 11%,
+      transparent 13% 16%,
+      #bbdcff0e 17%,
+      transparent 21%
+    ),
+    linear-gradient(176deg, #1a1b1e, #0e0f11 54%, #070709);
   box-shadow:
-    0 0 0 1px #000,
-    inset 0 0 0 3px #0a0a0c,
-    inset 0 0 0 4px #fff1,
-    inset 0 -6px 10px #fff1,
-    0 8px 12px #0005,
-    10px 24px 40px #0004;
+    inset 0 1px 1px #d9e6ff54,
+    inset 0 -2px 3px #000b,
+    inset 0 0 0 1px #0009,
+    inset 0 0 6px 1px #000a,
+    0 1px 2px #000a,
+    0 0 9px #0305095c,
+    0 0 25px #06081138,
+    8px 12px 5px -3px #04050a52,
+    8px 14px 16px -6px #04050a5c;
+  transition: transform 180ms var(--ease);
 }
 .goo-face::before,
-.goo-face::after {
+.goo-face::after,
+.goo-rim,
+.goo-rim i,
+.goo-reflection {
   content: '';
   position: absolute;
+  inset: 0;
+  border-radius: inherit;
   pointer-events: none;
 }
 .goo-face::before {
-  inset: 6px 13px 50%;
-  border-radius: 40px 40px 14px 14px;
-  background: linear-gradient(#fff3, #fff0);
+  background:
+    radial-gradient(ellipse 43% 1.4px at 45% 1.5px, #f2f6ffaf, transparent),
+    radial-gradient(ellipse 8% 28% at 13% 17%, #c4d2ea36, transparent);
+}
+.goo-rim {
+  opacity: 0.96;
+  padding: 7px;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.goo-rim i {
+  opacity: 0;
+  background: radial-gradient(ellipse 45% 51% at center, var(--rim-light), transparent 94%);
+}
+.goo-reflection {
+  inset: 5px 8px 10px;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 35% 137% at 50% -44%, var(--glaze) 28%, transparent 99%),
+    linear-gradient(148deg, transparent 32%, var(--glaze) 33% 53%, transparent 54%),
+    radial-gradient(ellipse 30% 66% at 52% 51%, var(--glaze), transparent);
+  mask-image: radial-gradient(ellipse closest-side, #000 24%, transparent 100%);
 }
 .goo-face::after {
-  left: 8px;
-  top: 22%;
-  width: 10px;
-  height: 52%;
-  border-radius: 50%;
-  border-left: 2px solid #fff6;
-  filter: blur(1px);
+  inset: 5px 6px 7px;
+  box-shadow:
+    inset 0 -2px 3px #000b,
+    inset 0 1px 2px #000f,
+    inset 0 2px 1px #a6ccff6b,
+    0 3px 4px #000;
+  background: linear-gradient(169deg, #b1c8e71f 0%, transparent 47%, #04060721 50%);
+  opacity: 0;
+  transition: opacity 200ms var(--ease);
+}
+.venom:is(:hover, :focus-visible, [data-pulling]) .goo-face::after {
+  opacity: 1;
+}
+.goo-label {
+  position: relative;
+  z-index: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 790;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+  transform: scaleX(1.09);
+  text-shadow:
+    0 1px 2px #000c,
+    0 0 5px #f5f7ff44;
+}
+.venom:active .goo-face {
+  transform: translateY(1px) scale(0.965);
 }
 .strands {
   position: absolute;
@@ -145,27 +209,83 @@
   width: 1px;
   height: 1px;
   visibility: hidden;
-  fill: #060608;
-  filter: drop-shadow(0 4px 6px #0005);
+  fill: var(--resin);
+}
+.strands .web {
+  filter: drop-shadow(1px 1px 1px var(--thread-shadow))
+    drop-shadow(5px 7px 1.6px var(--thread-shadow));
+}
+.strands polyline {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.strands .silk {
+  stroke: var(--specular);
+  stroke-width: 0.65;
+  stroke-dasharray: 1 3 7 2 1 3 2 7 12 4;
+  opacity: 0.76;
+}
+.strands .bridge {
+  stroke: var(--resin);
+  stroke-width: 0.71;
+  opacity: 0.8;
+}
+.strands .fork {
+  stroke: var(--resin);
+  stroke-width: 0.92;
+}
+.strands circle {
+  stroke: var(--specular);
+  stroke-width: 0.8;
+  stroke-dasharray: 2 11;
+}
+[data-theme='dark'] .venom {
+  --resin: #edf4ff;
+  --specular: #687990;
+  --thread-shadow: #b3d4ff35;
+  --rim-light: #fff;
+  --glaze: #ffffffd9;
 }
 [data-theme='dark'] .venom .goo-face {
-  isolation: isolate;
-  color: #17181c;
-  text-shadow: none;
-  background: linear-gradient(#fff, #edf2f4 48%, #c4cad3);
+  color: #101116;
+  background:
+    radial-gradient(ellipse 10% 90% at 13% 26%, white 10%, transparent 75%),
+    linear-gradient(102deg, #99a7b9, #e5e9ef 9%, #fff 17%, transparent 22%),
+    linear-gradient(177deg, #fff 5%, #eceff3 46%, #d7dee9 83%, #a5afbe);
   box-shadow:
-    inset 0 1px 2px #fff,
-    inset 0 -2px 4px #818a9a66,
-    inset 0 0 0 1px #ffffff80,
-    0 6px 14px #0003;
+    inset 0 1px 1px #fff,
+    inset 0 -2px 3px #6e788c6b,
+    inset 0 0 0 1px #ffffffcf,
+    inset 0 0 6px #fff,
+    0 1px 2px #000a,
+    0 0 9px #f3f7ff54,
+    0 0 27px #d1e6ff3d,
+    7px 11px 4px -3px #a5b9db29,
+    8px 14px 16px -6px #0008;
 }
-[data-theme='dark'] .venom .goo-face::before {
-  z-index: -1;
-  background: linear-gradient(#fff, #ffffff40);
+[data-theme='dark'] .goo-face::after {
+  background: linear-gradient(169deg, #fff8, transparent 48%, #7f8ba00d 50%);
+  box-shadow:
+    inset 0 1px 2px #a1adbf,
+    inset 0 -2px 2px #fff,
+    0 2px 4px #53607959;
 }
-[data-theme='dark'] .venom .strands {
-  fill: #edf2f4;
-  filter: none;
+[data-theme='dark'] .goo-label {
+  text-shadow: 0 1px 1px #fffd;
+}
+/* Leave the actual pointer tip unobscured by the portfolio's trailing ring. */
+.custom:has(.venom[data-pulling]) .cursor span {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .venom .goo-face,
+  .venom .goo-face::after {
+    transition: none;
+  }
+  .venom:active .goo-face {
+    transform: none;
+  }
 }
 .hero-actions {
   flex-wrap: wrap;
@@ -176,9 +296,11 @@
   }
   .hero-actions .goo-face {
     min-height: 52px;
+    min-width: 116px;
     padding: 0 15px;
+  }
+  .hero-actions .goo-label {
     font-size: 14px;
-    gap: 5px;
   }
   .routes .venom {
     margin: 24px 0 66px;
