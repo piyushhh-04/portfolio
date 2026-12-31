@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { profile } from '../data/profile'
+import { PortraitReveal } from './PortraitReveal'
 import './portrait.css'
 
 export function HeaderPortrait() {
@@ -15,6 +16,7 @@ export function HeaderPortrait() {
         style={{ objectPosition: profile.portrait.position }}
         onError={() => setFailed(true)}
       />
+      {profile.portrait.revealSrc && <PortraitReveal src={profile.portrait.revealSrc} />}
     </span>
   )
 }

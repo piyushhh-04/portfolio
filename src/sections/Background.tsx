@@ -1,6 +1,7 @@
 import { useContext, useState } from 'react'
 import { ArrowUpRight, Plus } from 'lucide-react'
 import { ShowProject } from './Projects'
+import { PortraitReveal } from '../components/PortraitReveal'
 import { profile, type Portrait } from '../data/profile'
 import { projects, type ProjectSlug } from '../data/projects'
 export function Frame({ portrait }: { portrait: Portrait | null }) {
@@ -19,6 +20,7 @@ export function Frame({ portrait }: { portrait: Portrait | null }) {
           onError={() => setFailed(p.src)}
         />
       )}
+      {p?.revealSrc && <PortraitReveal src={p.revealSrc} />}
     </div>
   )
 }

@@ -53,7 +53,7 @@ export function mountVenom(
   const wordWidth = max(23, g.measureText(label).width)
   const A = max(5, wordWidth / 2),
     B = A + R
-  const { cap, pearl, texW, texH, ground, raised, sw, sh } = glassArtwork(A)
+  const { cap, pearl, texW, texH, ground, raised, halo, sw, sh } = glassArtwork(A)
   let dark = document.documentElement.dataset.theme === 'dark'
   const quarter = (R * PI) / 2,
     perimeter = 4 * (A + quarter)
@@ -244,6 +244,14 @@ export function mountVenom(
     light(g, keyX - 0.16, keyY + 0.5, 1.1, 17, '212,221,235', 0.086 + 0.05 * move, -0.08)
     light(g, keyX - 1.2, keyY, 15, 1.1, '236,242,250', 0.095 + 0.109 * move, -0.04)
     light(g, keyX - 1.1, keyY, 2.04, 1.29, '251,254,255', 0.18 + 0.16 * move)
+    if (dark) {
+      // The same moving key needs a brighter core on the white shoulder.
+      const shine = 0.42 + 0.36 * move
+      light(g, keyX, keyY, 6.6, 6.6, '255,255,255', shine)
+      light(g, keyX, keyY, 1, 12, '255,255,255', shine, 0.17)
+      light(g, keyX, keyY, 10, 1.1, '255,255,255', shine, 0.17)
+      light(g, keyX, keyY, 2.5, 2.5, '255,255,255', 0.82)
+    }
     const hx = x * 0.59 + f * 2.9
     const gleam = clamp(0.2 + move * 0.61 + impulse * 0.25)
     light(g, hx - 11, -21.4 + y * 0.08, 38, 5.2, '155,176,203', gleam * 0.31, 0.023 * f)
@@ -369,6 +377,10 @@ export function mountVenom(
     if (elevation) {
       g.globalAlpha = elevation
       g.drawImage(raised, -sw, -sh, sw * 2, sh * 2)
+    }
+    if (dark) {
+      g.globalAlpha = 0.72 + 0.28 * lightPower
+      g.drawImage(halo, -sw, -sh, sw * 2, sh * 2)
     }
     g.globalAlpha = 1
     // The roots share both the button's lean and its press transform.

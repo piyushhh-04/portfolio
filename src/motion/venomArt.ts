@@ -90,6 +90,7 @@ export function glassArtwork(A: number) {
           gauss((d - 2.0) / 0.64) * silver * 52 * smooth(-12, 10, y) * smooth(A - 10, A + 22, x)
         value +=
           gauss((d - 1.22) / 0.51) * silver * 70 * smooth(-6, 15, y) * smooth(A - 14, A + 21, x)
+        const diffuse = value
         // Crisp grazing reflectance is broken in places by the environment.
         const thin = gauss((d - 0.93) / 0.42),
           lowerLine = gauss((d - 1.91) / 0.34)
@@ -130,20 +131,30 @@ export function glassArtwork(A: number) {
         pixels[i + 2] = (value + cool + 0.83 * warm) * f
         pixels[i + 3] = 255 * clamp(0.5 + d * q)
 
-        // Pearl glass has a bright face, a blue-grey groove and a silver rim.
-        // Use the original lamp masks to keep its highlights in the same places.
-        const base =
-          158 +
-          46 * face +
-          19 * smooth(24, -17, y) +
-          18 * skylight +
-          32 * gauss((d - 1.3) / 1.6) +
-          12 * silver -
-          12 * gauss((d - 4.8) / 2) +
-          0.6 * value
-        silverPixels[i] = (base + 0.78 * cool + 1.04 * warm) * f
-        silverPixels[i + 1] = (base + 5 + 0.887 * cool + 0.947 * warm) * f
-        silverPixels[i + 2] = (base + 14 + cool + 0.83 * warm) * f
+        // Reflect the same room in white glass. The dark bands beside the
+        // lamps leave contrast for the fine rim lights and the two softboxes.
+        const top = smooth(7, -15, y)
+        const keyShade = gauss((edgeFromLeft + 13) / 15) * gauss((y + 13) / 9)
+        const bevel =
+          (13 + 25 * top) * gauss((d - 7.5) / 5) +
+          (37 + 51 * top) * gauss((d - 3.75) / 1.39) +
+          (38 + 83 * top) * gauss((d - 1.69) / 1.25)
+        const specular = value - diffuse
+        const white =
+          251 -
+          1.26 * diffuse +
+          0.94 * specular -
+          0.24 * cool -
+          0.23 * warm -
+          bevel -
+          129 * keyShade -
+          76 * silver * gauss((d - 6) / 2.6) -
+          5 * top +
+          6 * face
+        const cast = (255 - white) * 0.06
+        silverPixels[i] = (white - cast + 0.78 * cool + 1.04 * warm) * f
+        silverPixels[i + 1] = (white - 0.4 * cast + 0.887 * cool + 0.947 * warm) * f
+        silverPixels[i + 2] = (white + 0.44 * cast + cool + 0.83 * warm) * f
         silverPixels[i + 3] = pixels[i + 3]
       }
     }
@@ -191,7 +202,17 @@ export function glassArtwork(A: number) {
   const ground = shadow(0),
     raised = shadow(1)
 
-  return { cap, pearl, texW, texH, ground, raised, sw, sh }
+  // Bake the white glass's reflected light once, outside the moving canvas.
+  const halo = canvas(sw * 2, sh * 2)
+  const glow = halo.getContext('2d')!
+  glow.shadowColor = 'rgba(218,230,255,0.32)'
+  glow.shadowOffsetX = sw * 2
+  for (const blur of [12, 42]) {
+    glow.shadowBlur = blur
+    glow.drawImage(pearl, -sw - texW, sh - texH, texW * 2, texH * 2)
+  }
+
+  return { cap, pearl, texW, texH, ground, raised, halo, sw, sh }
 }
 
 // The two résumé links share the same enamel pointer stamps.

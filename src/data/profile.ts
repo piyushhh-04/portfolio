@@ -1,4 +1,4 @@
-export type Portrait = { src: string; alt: string; position?: string }
+export type Portrait = { src: string; alt: string; position?: string; revealSrc?: string }
 const email = 'piyushrathod8204@gmail.com',
   phone = '+91 9265704259'
 export const profile = {
@@ -12,7 +12,11 @@ export const profile = {
   whatsapp: 'https://wa.me/919265704259?s=t',
   instagram: 'https://www.instagram.com/piyuxhhhhh.____?knvt=OWwxa2thYnRvOXgx',
   resume: '/Piyush-Rathod.pdf',
-  portrait: { src: '/images/piyush.webp', alt: 'Piyush Rathod' } as Portrait | null,
+  portrait: {
+    src: '/images/piyush.webp',
+    alt: 'Piyush Rathod',
+    revealSrc: '/images/piyush-mono.jpg',
+  } as Portrait | null,
   role: {
     title: 'Python Intern',
     company: 'Toshal Infotech Pvt Ltd',

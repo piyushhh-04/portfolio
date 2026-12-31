@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Locator } from '@playwright/test'
 
 const evidence = 'review/interaction-updates/'
 for (const theme of ['light', 'dark'] as const) {
@@ -110,6 +110,52 @@ test('contact arrival waits until home and menu cancels welcome', async ({ page 
   await expect(page.locator('.welcome-cloud')).toHaveCSS('opacity', '1')
   await page.getByLabel('Open menu').click()
   await expect(page.locator('.welcome')).toHaveCount(0)
+})
+
+test('portrait reveals the second photo near the pointer and resets on exit', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await page.goto('/#about')
+  await page.evaluate(() => document.fonts.ready)
+  const portrait = page.locator('#about .portrait')
+  const photo = portrait.locator('img')
+  const layer = portrait.locator('.portrait-reveal')
+  await expect(portrait).toBeInViewport({ ratio: 1 })
+  await expect(layer).toHaveCSS('pointer-events', 'none')
+  await expect(photo).toHaveAttribute('src', '/images/piyush.webp')
+  const opacity = (layer: Locator, y: number, ...xs: number[]) =>
+    layer.evaluate(
+      (canvas: HTMLCanvasElement, { xs, y }) => {
+        const ctx = canvas.getContext('2d')!
+        return xs.map((x) => ctx.getImageData(canvas.width * x, canvas.height * y, 1, 1).data[3])
+      },
+      { xs, y },
+    )
+  const sides = () => opacity(layer, 0.5, 0.25, 0.75)
+  const box = (await portrait.boundingBox())!
+  const move = (fraction: number) =>
+    page.mouse.move(box.x + box.width * fraction, box.y + box.height / 2)
+  await expect.poll(sides).toEqual([0, 0])
+  await move(0.25)
+  await expect.poll(sides).toEqual([255, 0])
+  await move(0.75)
+  await expect.poll(sides).toEqual([0, 255])
+  await expect(photo).toHaveAttribute('src', '/images/piyush.webp')
+  // The photo moves under a stationary pointer as the page scrolls.
+  await page.evaluate((top) => window.scrollBy({ top, behavior: 'instant' }), box.height * 0.38)
+  const scrolled = () => opacity(layer, 0.88, 0.25, 0.75)
+  await expect.poll(sides).toEqual([0, 0])
+  await expect.poll(scrolled).toEqual([0, 255])
+  await move(1.1)
+  await expect.poll(scrolled).toEqual([0, 0])
+
+  const avatar = page.locator('.header-portrait')
+  await avatar.hover()
+  await expect.poll(() => opacity(avatar.locator('canvas'), 0.5, 0.5)).toEqual([255])
+  await avatar.click()
+  await expect(page).toHaveURL(/#home$/)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(page.locator('.portrait-reveal')).toHaveCount(0)
+  await expect(photo).toHaveAttribute('src', '/images/piyush.webp')
 })
 
 for (const width of [1440, 390, 375, 320])
