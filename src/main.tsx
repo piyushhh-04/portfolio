@@ -61,7 +61,10 @@ function App() {
             <Skills />
             <Background />
             <GithubSection />
-            <Contact />
+            {/* Keep the résumé's thread canvas inside the viewport on mobile Safari. */}
+            <div className="overflow-x-clip">
+              <Contact />
+            </div>
           </ProjectProvider>
         </main>
         <footer className="wrap flex items-center justify-between">

@@ -198,6 +198,20 @@ for (const width of [1440, 390, 375, 320])
     })
   }
 
+test.describe('touch screen with motion enabled', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 }, colorScheme: 'dark' })
+
+  test('contact résumé canvas stays within the page width', async ({ page }) => {
+    await page.goto('/#contact')
+    const button = page.locator('#contact .venom')
+    await button.scrollIntoViewIfNeeded()
+    await expect(button).toBeInViewport({ ratio: 1 })
+    await expect(button.locator('canvas')).toBeVisible()
+    await expect(page.locator('.portrait-reveal')).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  })
+})
+
 for (const theme of ['light', 'dark'] as const) {
   test('résumé threads catch before hover and release in ' + theme, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'no-preference' })
