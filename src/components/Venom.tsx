@@ -10,7 +10,7 @@ export function Venom({ label = 'View résumé' }: { label?: string }) {
   useLayoutEffect(() => {
     const el = link.current!
     const ink = canvas.current!
-    if (!ink.getContext('2d') || typeof Path2D === 'undefined') return
+    if (!ink.getContext('2d')) return
 
     // Defer the second button's artwork until Contact reaches the viewport.
     let renderer: ReturnType<typeof mountVenom> | undefined

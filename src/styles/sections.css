@@ -421,6 +421,11 @@ details[open] svg {
   border-top: 1px solid var(--rule);
   padding-top: 30px;
 }
+/* Keep the résumé canvas inside the viewport on mobile Safari. */
+#contact {
+  padding-inline: calc((100% - var(--width)) / 2);
+  overflow-x: clip;
+}
 #contact > h2,
 #contact > p {
   text-align: center;

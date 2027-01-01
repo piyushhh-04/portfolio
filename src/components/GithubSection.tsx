@@ -60,9 +60,10 @@ const format = (date: string) =>
 const plural = (n: number) => `${n} contribution${n === 1 ? '' : 's'}`
 
 const getDays = (signal: AbortSignal) =>
-  getFrom('/api/contributions', signal).catch(() =>
-    getFrom(`https://github-contributions-api.jogruber.de/v4/${USER}?y=last`, signal),
-  )
+  getFrom('/api/contributions', signal).catch(() => {
+    signal.throwIfAborted()
+    return getFrom(`https://github-contributions-api.jogruber.de/v4/${USER}?y=last`, signal)
+  })
 
 // Months to highlight: 1 = January. Add 7 and 8 to light up July and August too.
 const FEATURED = [3, 4, 6, 9, 10, 11, 12]
@@ -83,12 +84,15 @@ const getStats = (days: Day[]) => {
 }
 
 function Graph({ days, onPick }: { days: Day[]; onPick: (day: Day | null) => void }) {
+  // The fallback feed can start partway through a week.
+  const offset = days.length ? new Date(days[0].date).getUTCDay() : 0
+  const weeks = Math.max(53, Math.ceil((offset + days.length) / 7))
   const lit = new Set(
     days.filter((d) => d.count && FEATURED.includes(month(d.date))).map((d) => d.date.slice(0, 7)),
   )
   return (
     <svg
-      viewBox="0 0 772 118"
+      viewBox={`0 0 ${30 + weeks * 14} 118`}
       onPointerLeave={(event) => {
         if (event.pointerType !== 'touch') onPick(null)
       }}
@@ -99,8 +103,9 @@ function Graph({ days, onPick }: { days: Day[]; onPick: (day: Day | null) => voi
         </text>
       ))}
       {days.map((day, i) => {
-        const x = 30 + Math.floor(i / 7) * 14
-        const starts = i % 7 === 0 && i > 0 && month(day.date) !== month(days[i - 7].date)
+        const index = i + offset
+        const x = 30 + Math.floor(index / 7) * 14
+        const starts = index % 7 === 0 && month(day.date) !== month(days[Math.max(0, i - 7)].date)
         return (
           <g key={day.date} className={lit.has(day.date.slice(0, 7)) ? 'lit' : 'dim'}>
             {starts && (
@@ -111,7 +116,7 @@ function Graph({ days, onPick }: { days: Day[]; onPick: (day: Day | null) => voi
             <rect
               className={`lv${day.level}`}
               x={x}
-              y={20 + (i % 7) * 14}
+              y={20 + (index % 7) * 14}
               width="11"
               height="11"
               rx="2.5"

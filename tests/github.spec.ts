@@ -102,9 +102,17 @@ test('blocked contributions leave the profile and six ordered pins accessible', 
   ).toEqual(pins.map((name) => profile + '/' + name))
 })
 
-test('invalid primary data falls back to the backup service', async ({ page }) => {
+test('invalid primary data falls back to the backup service and aligns partial weeks', async ({
+  page,
+}) => {
   await page.route(api, (route) => route.fulfill({ json: { contributions: [] } }))
-  await page.route(backup, (route) => route.fulfill({ json: { contributions } }))
+  await page.route(backup, (route) =>
+    route.fulfill({ json: { contributions: contributions.slice(1) } }),
+  )
   await page.goto('/#github')
-  await expect(page.locator('.gh-stats dd')).toHaveText(['126', '5', '3 days'])
+  await expect(page.locator('.gh-stats dd')).toHaveText(['125', '4', '2 days'])
+  const cells = page.locator('.gh-scroll rect')
+  await expect(cells.first()).toHaveAttribute('y', '34') // Monday
+  await expect(cells.nth(6)).toHaveAttribute('x', '44') // Next Sunday
+  await expect(cells.nth(6)).toHaveAttribute('y', '20')
 })

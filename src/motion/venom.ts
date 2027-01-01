@@ -147,71 +147,103 @@ export function mountVenom(
   // Catch and release the entire fan together, at the original outer thresholds.
   const catchRadius = 121,
     reach = 243
-  const lanes = [-1, -1 / 3, 1 / 3, 1]
+  // Four heavier strands interleaved with four fine ones. Each midpoint
+  // trails the tip independently, using the springs from venom_button.html.
+  const strands = [
+    [-1, 1],
+    [-0.7, 3.1],
+    [-0.45, 0.85],
+    [-0.18, 4.4],
+    [0.18, 3.9],
+    [0.45, 1.05],
+    [0.7, 3],
+    [1, 0.8],
+  ].map(([lane, width], i) => {
+    const k = 0.07 + (i % 3) * 0.025
+    return {
+      lane,
+      width,
+      midX: spring(k, 0.82),
+      midY: spring(k, 0.82),
+    }
+  })
   const roots: number[] = []
-  const drop = 5.4
-  const baseRadius = 3.5,
-    tipRadius = drop / lanes.length,
-    midRadius = (baseRadius + tipRadius) / 2
+  const steps = 30
+  const right = new Float32Array(2 * (steps + 1))
 
-  function threads(tip: P, lag: P, sx: number, sy: number) {
+  // Follow the normal of the quadratic curve on both sides. The fourth
+  // and fifth powers flare the root and tip without thickening the middle.
+  function strand(start: P, mid: P, end: P, width: number, stretch: number, size: number) {
+    const flare = width < 2 ? 0.28 : 1
+    const waist = width * (1 - stretch * 0.65)
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps
+      const ax = mix(start.x, mid.x, t),
+        ay = mix(start.y, mid.y, t)
+      const bx = mix(mid.x, end.x, t),
+        by = mix(mid.y, end.y, t)
+      const x = mix(ax, bx, t),
+        y = mix(ay, by, t)
+      const radius = (waist + flare * (7 * (1 - t) ** 4 + 3 * t ** 5)) * size
+      const scale = radius / (hypot(bx - ax, by - ay) || 1)
+      const nx = (ay - by) * scale,
+        ny = (bx - ax) * scale
+      if (i === 0) g.moveTo(x + nx, y + ny)
+      else g.lineTo(x + nx, y + ny)
+      right[2 * i] = x - nx
+      right[2 * i + 1] = y - ny
+    }
+    for (let i = steps; i >= 0; i--) g.lineTo(right[2 * i], right[2 * i + 1])
+    g.closePath()
+  }
+
+  function threads(tip: P, growth: number, stretch: number, dt: number) {
     const gap = edge(tip)
-    if (gap <= 0) return
+    const fresh = roots.length === 0
+    roots.length = 0
+    if (gap <= 0 || growth < 0.03 || (fresh && !bound)) return
+
     const arc = nearArc(tip)
     const axis = normal(tip)
-    const side = pt(-axis.y, axis.x)
-    const spread = 26 + 23 * smooth(0, 38, A - Math.abs(tip.x))
-    // All four controls share the same spring displacement. The roots and
-    // tips stay in order even when the pointer abruptly reverses direction.
-    const drift = lag.x * side.x + lag.y * side.y
-    const limit = min(16, gap * 0.15)
-    const bend = clamp(drift + 0.5 * limit * side.y, -limit, limit)
-    const bow = min(14, 4 + gap * 0.12)
+    const spread = mix(40, A + 12, smooth(0, 38, A - Math.abs(tip.x)))
+    const amount = min(growth, 1)
+    const grip = along(rim(arc), tip, amount)
+    const size = amount * smooth(0, 18, gap) * mix(0.72, 1, smooth(45, 150, gap))
+    const sag = 20 * (1 - stretch) * smooth(0, 55, gap) * amount
+    const drop = 7.5 * amount
+    const bow = (4 + 13 * Math.abs(axis.x)) * smooth(0, 60, gap) * amount
 
-    // Work in CSS pixels around the pointer so the glass can stretch while
-    // the taper and the circular anchor keep their dimensions.
     g.save()
-    g.translate(tip.x, tip.y)
-    g.scale(1 / (sx * z), 1 / (sy * z))
     g.beginPath()
-    for (const lane of lanes) {
+    for (const { lane, width, midX, midY } of strands) {
       const anchor = arc + lane * spread
-      roots.push(anchor)
-      const root = rim(anchor, 6)
-      const start = pt((root.x - tip.x) * sx * z, (root.y - tip.y) * sy * z)
-      // Seat the inner pair a little closer to the button within the dot.
-      // This keeps the gaps open even when the fan is pulled very short.
-      const grip = (drop - tipRadius) * lane
-      const inset = Math.abs(lane) < 1 ? drop / 2 : 0
-      const end = pt(grip * side.x - inset * axis.x, grip * side.y - inset * axis.y)
-      const mid = along(start, end, 0.5)
-      const offset = bend + lane * bow
-      const control = pt(mid.x + offset * side.x, mid.y + offset * side.y)
-
-      // Both edges follow a single quadratic spine. Offset along its normals
-      // by half the width, from 7px under the rim to about 3px at the dot.
-      const a = unit(start.y - control.y, control.x - start.x)
-      const b = unit(start.y - end.y, end.x - start.x)
-      const c = unit(control.y - end.y, end.x - control.x)
-      g.moveTo(start.x + baseRadius * a.x, start.y + baseRadius * a.y)
-      g.quadraticCurveTo(
-        control.x + midRadius * b.x,
-        control.y + midRadius * b.y,
-        end.x + tipRadius * c.x,
-        end.y + tipRadius * c.y,
-      )
-      g.lineTo(end.x - tipRadius * c.x, end.y - tipRadius * c.y)
-      g.quadraticCurveTo(
-        control.x - midRadius * b.x,
-        control.y - midRadius * b.y,
-        start.x - baseRadius * a.x,
-        start.y - baseRadius * a.y,
-      )
-      g.closePath()
+      if (width > 2) roots.push(anchor)
+      const start = rim(anchor, width > 2 ? 9 : 5)
+      const offset = lane * drop * 0.56
+      const end = pt(grip.x - axis.y * offset, grip.y + axis.x * offset)
+      const target = along(start, end, 0.5)
+      if (fresh) {
+        midX.reset(target.x)
+        midY.reset(target.y)
+      }
+      target.y += sag
+      const lag = pt(midX.step(target.x, dt), midY.step(target.y, dt))
+      // Keep a fast reversal from folding the threads back across the glass.
+      const mid = along(target, lag, min(1, (gap * 0.25) / (dist(target, lag) || 1)))
+      // Leave space between the threads even on the short, rounded sides.
+      mid.x -= axis.y * lane * bow
+      mid.y += axis.x * lane * bow
+      strand(start, mid, end, width, stretch, size)
     }
-    g.fillStyle = dark ? '#dce5f3' : '#050507'
+    g.fillStyle = dark ? '#dce5f3' : '#060608'
+    g.shadowColor = dark ? '#cbdaf533' : '#0004'
+    g.shadowBlur = 9 * px * z
+    g.shadowOffsetY = 5 * px * z
     g.fill()
+    g.restore()
 
+    g.save()
+    g.translate(grip.x, grip.y)
     const bead = g.createRadialGradient(-0.32 * drop, -0.39 * drop, 0, 0, 0, drop)
     bead.addColorStop(0, dark ? '#fff' : '#a3abb5')
     bead.addColorStop(0.28, dark ? '#f5f8ff' : '#373a40')
@@ -342,7 +374,8 @@ export function mountVenom(
     const gap = edge(pointerPos)
     const active = pointerIn && !reduced
     bound = active && gap <= reach && (bound || gap < catchRadius)
-    const stretch = bound ? min(hypot(pointerPos.x, pointerPos.y) / 320, 1) : 0
+    const pull = min(hypot(pointerPos.x, pointerPos.y) / 320, 1)
+    const stretch = bound ? pull : 0
     const growth = clamp(grow.step(+bound, dt), 0, 1.3)
     const lx = leanX.step(pointerPos.x * stretch * 0.12, dt)
     const ly = leanY.step(pointerPos.y * stretch * 0.14, dt)
@@ -350,15 +383,13 @@ export function mountVenom(
       sy = 1 - growth * stretch * 0.04
     // Transform the pointer back into glass coordinates.
     const tip = pt((pointerPos.x - lx) / sx, (pointerPos.y - ly) / sy)
-    const lag = pt(tipX.step(tip.x, dt) - tip.x, tipY.step(tip.y, dt) - tip.y)
+    const bead = pt(tipX.step(tip.x, dt), tipY.step(tip.y, dt))
     const proximity = active ? 1 - smooth(12, 186, gap) : 0
     const target = active ? tip : pt(-A * 0.88, -R)
     const ease = (r: number) => (first || reduced ? 1 : 1 - exp(-dt * r))
     lamp = along(lamp, target, ease(14.7))
 
-    const hand = bound || (active && gap < 1)
-    const show = active && mouse && (hand || gap < 186)
-    link.toggleAttribute('data-venom-cursor', show)
+    link.toggleAttribute('data-venom-cursor', bound && mouse)
     link.toggleAttribute('data-pulling', bound && gap > 0)
     lightPower = mix(lightPower, max(proximity, bound ? 0.53 : 0), ease(14))
     lift = mix(lift, active ? (1 - smooth(-3, 98, gap)) * 0.96 : 0, ease(12))
@@ -389,11 +420,7 @@ export function mountVenom(
     const squash = reduced ? 1 : 1 - pressure * 0.039 + impulse * 0.014
     g.translate(0, shift)
     g.scale(squash, squash)
-    roots.length = 0
-    if (bound && gap > 0) {
-      const grip = pt(tip.x / squash, (tip.y - shift) / squash)
-      threads(grip, lag, sx * squash, sy * squash)
-    }
+    threads(pt(bead.x / squash, (bead.y - shift) / squash), growth, pull, dt)
     glass(gap)
     g.restore()
   }

@@ -139,6 +139,7 @@ test('pointer studies', async ({ page }) => {
   await page.waitForTimeout(400)
   async function study(selector: string, name: string) {
     const target = page.locator(selector)
+    const filename = selector.replace(/[.#]/g, '').replace(' ', '-')
     const box = (await target.boundingBox())!,
       cx = box.x + box.width / 2,
       cy = box.y + box.height / 2
@@ -171,7 +172,7 @@ test('pointer studies', async ({ page }) => {
         await expect(target.locator('canvas')).toBeVisible()
       }
       await page.screenshot({
-        path: out + '/' + name + i + '.png',
+        path: out + '/' + filename + i + '.png',
         clip: {
           x: Math.max(0, box.x - 120),
           y: Math.max(0, box.y - 140),

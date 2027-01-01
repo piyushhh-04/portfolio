@@ -150,7 +150,7 @@ export function Contact() {
     }
   }
   return (
-    <section id="contact" className="wrap chapter">
+    <section id="contact" className="chapter">
       <h2 tabIndex={-1}>
         Get in <em>touch.</em>
       </h2>
@@ -159,7 +159,7 @@ export function Contact() {
         <div className="routes">
           {routes.map(([Icon, label, href, text], i) => (
             <div className="contact-route" key={label}>
-              <a href={href} target={i >= 2 ? '_blank' : undefined} rel="noopener">
+              <a href={href}>
                 <Icon size={21} strokeWidth={1.5} />
                 <span>
                   <small>{label}</small>

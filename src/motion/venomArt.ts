@@ -1,7 +1,6 @@
-// Procedural glass and cursor artwork from VenomButton.tsx, using its transparent scene.
+// Procedural glass artwork from VenomButton.tsx, using its transparent scene.
 // Bake both finishes in one pass so the portfolio's theme switch can repaint instantly.
-type Pen = CanvasRenderingContext2D
-const { cos, sin, min, max, exp, sqrt, hypot, round } = Math
+const { cos, min, max, exp, sqrt, hypot } = Math
 export const R = 29.7
 const q = 4
 export const clamp = (x: number, a = 0, b = 1) => min(b, max(a, x))
@@ -10,8 +9,8 @@ export const smooth = (a: number, b: number, x: number) => {
   const t = clamp((x - a) / (b - a))
   return t * t * (3 - 2 * t)
 }
-export const gauss = (x: number) => exp(-x * x)
-export const canvas = (w = 1, h = 1) => {
+const gauss = (x: number) => exp(-x * x)
+const canvas = (w: number, h: number) => {
   const c = document.createElement('canvas')
   c.width = Math.ceil(w)
   c.height = Math.ceil(h)
@@ -213,161 +212,4 @@ export function glassArtwork(A: number) {
   }
 
   return { cap, pearl, texW, texH, ground, raised, halo, sw, sh }
-}
-
-// The two résumé links share the same enamel pointer stamps.
-let badges: ReturnType<typeof makeBadges> | undefined
-export function cursorArtwork() {
-  return (badges ??= makeBadges())
-}
-function makeBadges() {
-  const stamp = (make: (ctx: Pen) => void, w: number, h: number, density: number) => {
-    const image = canvas(w * 2 * density, h * 2 * density)
-    const ctx = image.getContext('2d')!
-    ctx.setTransform(density, 0, 0, density, image.width / 2, image.height / 2)
-    make(ctx)
-    return image
-  }
-  const finger = new Path2D(
-    'M-3.5 17.4V4Q-3.5 .45 .15 .45Q3.8 .45 3.8 4V10H5V8.8H10V10H11.8V11.6H13.3V10.2H17.5V11.5H19.2V13.3H21V12.4H24.1V13.7H26V16H27.2V24.5H26V28.5H24V31H22V34.3H21V38.1H.1V35H-1.8V33H-4V30.8H-6V28.6H-8V26.1H-10V23H-12.1V19.2Q-12.1 15.9-8.7 15.9H-6.7V17.4Z',
-  )
-  const joints = new Path2D(
-    'M-3.4 16V21.5M3.9 9.7V14.25M11.5 11V15.4M19.2 12.5V16.5M4 24.3V31.2M10.2 23V31.2M16.3 23.7V31.4M1.3 34.8H20.8',
-  )
-  const arrow = new Path2D('M.8 1.9L.8 34.8L8.55 27.6L14.4 40.35L19.9 37.94L14.18 25.25H25.03Z')
-  function pointerBadge(hand: boolean) {
-    return stamp(
-      (c) => {
-        const shape = hand ? finger : arrow
-        const color = c.createLinearGradient(-4, 0, 11, 40)
-        color.addColorStop(0, hand ? '#f5f5f3' : '#1a1a1b')
-        color.addColorStop(0.62, hand ? '#fcfcfc' : '#121214')
-        color.addColorStop(1, hand ? '#d1d1ce' : '#303035')
-        c.lineJoin = hand ? 'round' : 'miter'
-        c.lineCap = 'round'
-        c.strokeStyle = hand ? '#080808' : '#303033'
-        c.lineWidth = hand ? 3.8 : 2.8
-        c.stroke(shape)
-        c.fillStyle = color
-        c.fill(shape)
-        c.lineWidth = hand ? 2.05 : 2.1
-        c.strokeStyle = hand ? '#0b0a0c' : '#f7f7f6'
-        c.stroke(shape)
-        if (!hand) return
-        c.strokeStyle = '#131315'
-        c.stroke(joints)
-        c.lineWidth = 0.43
-        c.strokeStyle = 'rgba(245,247,255,.25)'
-        c.stroke(joints)
-        c.save()
-        c.clip(shape)
-        c.lineWidth = 3.2
-        c.strokeStyle = '#060608'
-        c.stroke(shape)
-        c.lineWidth = 1
-        c.strokeStyle = '#28282b'
-        c.stroke(shape)
-        c.restore()
-        // Curved pinlights on the raised ridges of the glove.
-        c.strokeStyle = '#050507'
-        c.lineWidth = 2.6
-        c.stroke(
-          new Path2D(
-            'M-3.4 5.7L3.75 5.7M-3.4 10.8L3.75 10.8M4.1 13.35L11 13.35M12.3 14.7H18.7M19.3 16.2H26M-11.6 21.1L-5.7 18.3',
-          ),
-        )
-        c.lineWidth = 0.9
-        c.strokeStyle = 'rgba(248,251,255,.85)'
-        c.stroke(
-          new Path2D(
-            'M-2.1 2.35Q-.7 .47 1.5 1.63 M-1.9 5.2L1.15 5.3 M-2.65 10.5L.51 10.5 M5.1 9.12L8.45 9.1 M13 10.5L15.95 10.5 M21 12.63L23.5 12.7 M5.8 12.9H9.3 M13.41 14.28H16.88 M21 15.6H24 M-11.19 18.57Q-10.2 16.1-8.3 16.46 M-10.8 20.8L-8.2 19.51 M3 34.8H7.47M11 34.8H14.2 M25.6 18.3V20',
-          ),
-        )
-      },
-      37,
-      50,
-      q,
-    )
-  }
-  const glove = pointerBadge(true),
-    pointer = pointerBadge(false)
-  // Use the cursor's linework as a height map. A narrow key light rolls over
-  // the black ridges while the inside of the hand stays milky white.
-  function enamel(badge: HTMLCanvasElement) {
-    const ctx = badge.getContext('2d')!
-    const w = badge.width,
-      h = badge.height
-    const image = ctx.getImageData(0, 0, w, h),
-      data = image.data
-    const relief = new Float32Array(w * h)
-    for (let i = 0; i < relief.length; i++) {
-      relief[i] = (1 - data[i * 4] / 255) * (data[i * 4 + 3] / 255)
-    }
-    const step = max(1, round(q * 0.69))
-    for (let y = step; y < h - step; y++) {
-      for (let x = step; x < w - step; x++) {
-        const i = y * w + x
-        if (relief[i] < 0.35) continue
-        const h0 = relief[i + step] - relief[i - step],
-          v = relief[i + w * step] - relief[i - w * step]
-        const nx =
-          h0 * 0.9 +
-          0.36 *
-            (relief[i + step * w + step] +
-              relief[i - step * w + step] -
-              relief[i + step * w - step] -
-              relief[i - step * w - step])
-        const ny =
-          v * 0.9 +
-          0.36 *
-            (relief[i + step * w + step] +
-              relief[i + step * w - step] -
-              relief[i - step * w + step] -
-              relief[i - step * w - step])
-        const angle = 0.54 * nx + 0.84 * ny
-        const k = 1 + 0.19 * sin((x * 1.7) / q + (y * 1.4) / q) + 0.05 * sin(x * 0.8)
-        const a = 0.26 + 0.26 * sin((x * 0.31) / q + (y * 0.24) / q) ** 2
-        const power =
-          (115 * gauss((angle - 1.49) / 0.45) + 33 * gauss((angle + 1.23) / 0.34)) *
-          a *
-          k *
-          relief[i]
-        data[i * 4] += power * 0.92
-        data[i * 4 + 1] += power * 0.96
-        data[i * 4 + 2] += power
-      }
-    }
-    ctx.putImageData(image, 0, 0)
-  }
-  enamel(glove)
-  const pointerShade = (hand: boolean) =>
-    stamp(
-      (c) => {
-        c.fillStyle = '#121113'
-        const p = hand ? finger : arrow
-        const ox = 18,
-          oy = 23
-        c.lineWidth = hand ? 3 : 2.8
-        c.strokeStyle = '#080809'
-        for (let i = 0; i < 68; i++) {
-          const ph = 2.39996 * i,
-            r = sqrt(-2 * Math.log((i + 0.5) / 68))
-          const soft = i < 31
-          const b = soft ? 4.8 : 1.9
-          c.save()
-          c.translate((soft ? 1 : ox) + r * b * cos(ph), (soft ? 3 : oy) + r * b * sin(ph))
-          c.globalAlpha = soft ? 0.013 : 0.0067
-          c.fill(p)
-          c.stroke(p)
-          c.restore()
-        }
-      },
-      76,
-      90,
-      1.5,
-    )
-  const gloveShade = pointerShade(true),
-    arrowShade = pointerShade(false)
-
-  return { glove, pointer, gloveShade, arrowShade }
 }

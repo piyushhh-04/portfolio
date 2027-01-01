@@ -24,28 +24,13 @@ export default function WelcomeBubble() {
 
   useEffect(() => {
     if (seen()) return
-    const site = document.getElementById('site')
-    let start: number | undefined,
-      stop: number | undefined,
-      done = false
-
-    // #site keeps the "inert" attribute while the intro curtains are playing
-    const run = () => {
-      if (done || site?.hasAttribute('inert')) return
-      done = true
-      start = window.setTimeout(() => {
-        setShow(true)
-        remember()
-      }, 600)
-      stop = window.setTimeout(() => setShow(false), 5600)
-    }
-
-    const watcher = new MutationObserver(run)
-    if (site) watcher.observe(site, { attributes: true, attributeFilter: ['inert'] })
-    run()
-
+    // Header mounts this only after the intro releases the page.
+    const start = window.setTimeout(() => {
+      setShow(true)
+      remember()
+    }, 600)
+    const stop = window.setTimeout(() => setShow(false), 5600)
     return () => {
-      watcher.disconnect()
       clearTimeout(start)
       clearTimeout(stop)
     }

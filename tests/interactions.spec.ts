@@ -1,39 +1,44 @@
 import { test, expect, type Locator } from '@playwright/test'
 
-const evidence = 'review/interaction-updates/'
+const evidence = () => test.info().outputPath('interaction-updates') + '/'
 for (const theme of ['light', 'dark'] as const) {
-  test('Explore rotates its halo and brightens on hover and focus in ' + theme, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: theme })
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/#home')
-    const link = page.getByRole('link', { name: 'Explore projects' })
-    const aura = link.locator('.halo-aura')
-    const gradients = () =>
-      link.evaluate((el) => [
-        getComputedStyle(el, '::before').backgroundImage,
-        getComputedStyle(el.querySelector('.halo-aura')!).backgroundImage,
-        getComputedStyle(el.querySelector('.halo-orb')!, '::before').backgroundImage,
-      ])
-    await expect(link).toHaveCSS('height', '64px')
-    await expect(aura).toHaveCSS('opacity', '0.36')
-    await expect(aura).toHaveCSS('animation-duration', '7s')
-    const initial = await gradients()
-    await expect.poll(async () => (await gradients()).every((g, i) => g !== initial[i])).toBe(true)
-    await link.screenshot({ path: evidence + theme + '-rest.png' })
-    await link.hover()
-    await expect(aura).toHaveCSS('opacity', '0.82')
-    await link.screenshot({ path: evidence + theme + '-hover.png' })
-    await page.mouse.move(1, 1)
-    await expect(aura).toHaveCSS('opacity', '0.36')
-    await link.screenshot({ path: evidence + theme + '-release.png' })
-    await page.keyboard.press('Tab')
-    await link.focus()
-    await expect(aura).toHaveCSS('opacity', '0.82')
-    await page.keyboard.press('Enter')
-    await expect(page).toHaveURL(/#projects$/)
-    await expect(page.locator('#selected')).toBeFocused()
-    await expect(aura).toHaveCSS('animation-play-state', 'paused')
-  })
+  test(
+    'Explore rotates its halo and brightens on hover and focus in ' + theme,
+    async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme })
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.goto('/#home')
+      const link = page.getByRole('link', { name: 'Explore projects' })
+      const aura = link.locator('.halo-aura')
+      const gradients = () =>
+        link.evaluate((el) => [
+          getComputedStyle(el, '::before').backgroundImage,
+          getComputedStyle(el.querySelector('.halo-aura')!).backgroundImage,
+          getComputedStyle(el.querySelector('.halo-orb')!, '::before').backgroundImage,
+        ])
+      await expect(link).toHaveCSS('height', '64px')
+      await expect(aura).toHaveCSS('opacity', '0.36')
+      await expect(aura).toHaveCSS('animation-duration', '7s')
+      const initial = await gradients()
+      await expect
+        .poll(async () => (await gradients()).every((g, i) => g !== initial[i]))
+        .toBe(true)
+      await link.screenshot({ path: evidence() + theme + '-rest.png' })
+      await link.hover()
+      await expect(aura).toHaveCSS('opacity', '0.82')
+      await link.screenshot({ path: evidence() + theme + '-hover.png' })
+      await page.mouse.move(1, 1)
+      await expect(aura).toHaveCSS('opacity', '0.36')
+      await link.screenshot({ path: evidence() + theme + '-release.png' })
+      await page.keyboard.press('Tab')
+      await link.focus()
+      await expect(aura).toHaveCSS('opacity', '0.82')
+      await page.keyboard.press('Enter')
+      await expect(page).toHaveURL(/#projects$/)
+      await expect(page.locator('#selected')).toBeFocused()
+      await expect(aura).toHaveCSS('animation-play-state', 'paused')
+    },
+  )
 }
 
 test('social names follow pointer and keyboard immediately', async ({ page }) => {
@@ -49,7 +54,7 @@ test('social names follow pointer and keyboard immediately', async ({ page }) =>
     await expect(item.locator('.social-tip')).toHaveCSS('opacity', '1')
     await expect(button).toHaveCSS('background-color', color)
     await expect.poll(async () => (await button.boundingBox())!.width).toBeGreaterThan(57)
-    if (label === 'WhatsApp') await page.screenshot({ path: evidence + 'social-hover.png' })
+    if (label === 'WhatsApp') await page.screenshot({ path: evidence() + 'social-hover.png' })
   }
   await page.mouse.move(1, 1)
   await row.getByLabel('Mail', { exact: true }).focus()
@@ -91,7 +96,7 @@ test('portrait greeting follows intro release once per tab', async ({ page }) =>
   await expect(greeting.locator('i').first()).toHaveCSS('opacity', '1')
   await expect(cloud).toHaveCSS('opacity', '1')
   await expect(cloud).toHaveCSS('scale', '1')
-  await page.screenshot({ path: evidence + 'welcome.png' })
+  await page.screenshot({ path: evidence() + 'welcome.png' })
   await expect(cloud).toHaveCSS('opacity', '0', { timeout: 6000 })
   await expect(greeting.locator('.welcome-sr')).toHaveCount(0)
   await page.reload()
@@ -170,7 +175,7 @@ for (const width of [1440, 390, 375, 320])
       await page.goto('/#home')
       await expect(page.locator('.welcome-cloud')).toHaveCSS('opacity', '1')
       await expect(page.locator('.welcome-cloud')).toBeInViewport({ ratio: 1 })
-      await page.screenshot({ path: evidence + width + '-' + colorScheme + '-home.png' })
+      await page.screenshot({ path: evidence() + width + '-' + colorScheme + '-home.png' })
       const explore = page.getByRole('link', { name: 'Explore projects' })
       await expect(explore.locator('.halo-aura')).toHaveCSS('animation-name', 'none')
       await expect(explore).toBeInViewport({ ratio: 1 })
@@ -189,7 +194,7 @@ for (const width of [1440, 390, 375, 320])
       )
       if (width >= 500) await row.getByLabel('WhatsApp').hover()
       await page.waitForTimeout(200)
-      await page.screenshot({ path: evidence + width + '-' + colorScheme + '-contact.png' })
+      await page.screenshot({ path: evidence() + width + '-' + colorScheme + '-contact.png' })
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
       expect(
         await page.locator('.venom').evaluateAll((els) => els.map((el) => el.getAttribute('href'))),
@@ -243,6 +248,26 @@ for (const theme of ['light', 'dark'] as const) {
       expect(await ink.evaluate((element: HTMLCanvasElement) => element.height)).toBeGreaterThan(0)
       await page.mouse.move(x + box.width / 2 + 193, y + 6)
       await expect(link).toHaveAttribute('data-pulling', '')
+      // Measure the actual ink across the middle of the pull, ignoring the soft shadow.
+      await expect
+        .poll(() =>
+          ink.evaluate((canvas: HTMLCanvasElement, halfWidth) => {
+            const density = canvas.width / canvas.clientWidth
+            const column = canvas.width / 2 + (halfWidth + 110) * density
+            const pixels = canvas.getContext('2d')!.getImageData(column, 0, 1, canvas.height).data
+            const widths: number[] = []
+            let run = 0
+            for (let i = 3; i < pixels.length; i += 4) {
+              if (pixels[i] >= 128) run++
+              else if (run) {
+                widths.push(run / density)
+                run = 0
+              }
+            }
+            return [widths.length, widths.filter((width) => width < 2.3).length]
+          }, box.width / 2),
+        )
+        .toEqual([8, 4])
       await page.mouse.move(x + 390, y)
       await expect(link).not.toHaveAttribute('data-pulling', '')
       await page.mouse.move(x + box.width / 2 + 75, y)

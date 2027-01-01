@@ -1,5 +1,5 @@
 export const fields = { name: 'Full name', email: 'Email', subject: 'Subject', message: 'Message' }
-export type Field = keyof typeof fields
+type Field = keyof typeof fields
 export type Message = Record<Field, string>
 export const keys = Object.keys(fields) as Field[]
 export const limits = { name: 100, email: 254, subject: 150, message: 4000 }
