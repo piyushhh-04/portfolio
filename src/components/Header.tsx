@@ -115,7 +115,7 @@ function Eye() {
   )
 }
 export function Header({ introReady }: { introReady: boolean }) {
-  const { lock, unlock, reduced } = useMotion()
+  const { lock, unlock } = useMotion()
   const menu = useRef<HTMLDialogElement>(null),
     header = useRef<HTMLElement>(null)
   const [active, setActive] = useState(''),
@@ -134,11 +134,9 @@ export function Header({ introReady }: { introReady: boolean }) {
       ].map((n) => document.getElementById(n.toLowerCase())!)
     let last = 'initial'
     function resize() {
-      const t = Math.min(1, Math.max(0, scrollY / 120))
-      el.style.setProperty('--compress', String(reduced ? Number(t > 0) : t))
-      el.classList.toggle('scrolled', scrollY > 1)
       const current =
-        sections.filter((s) => s.getBoundingClientRect().top <= innerHeight * 0.32).at(-1)?.id ?? ''
+        sections.findLast((s) => s.getBoundingClientRect().top <= innerHeight * 0.32)?.id ?? ''
+      el.classList.toggle('scrolled', scrollY > 1)
       if (current !== last) {
         setActive(current)
         last = current
@@ -151,7 +149,7 @@ export function Header({ introReady }: { introReady: boolean }) {
       window.removeEventListener('scroll', resize)
       window.removeEventListener('resize', resize)
     }
-  }, [reduced])
+  }, [])
   useLayoutEffect(() => {
     if (!open || wide) {
       if (wide) setOpen(false)

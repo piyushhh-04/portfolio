@@ -66,7 +66,8 @@ export function createLens(canvas: HTMLCanvasElement, source: HTMLImageElement) 
   let loaded = false,
     last = -1,
     visible = true,
-    progress = 0
+    paused = false,
+    dirty = true
   function load() {
     if (!source.naturalWidth || !gl) return
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source)
@@ -77,6 +78,8 @@ export function createLens(canvas: HTMLCanvasElement, source: HTMLImageElement) 
   const resize = new ResizeObserver(([entry]) => {
     const { width, height } = entry.contentRect,
       scale = Math.min(devicePixelRatio, 1.5, 1024 / Math.max(width, height))
+    // Resizing clears WebGL's drawing buffer, even while the light is paused.
+    dirty = true
     canvas.width = Math.round(width * scale)
     canvas.height = Math.round(height * scale)
     gl.viewport(0, 0, canvas.width, canvas.height)
@@ -84,19 +87,24 @@ export function createLens(canvas: HTMLCanvasElement, source: HTMLImageElement) 
     gl.uniform1f(radius, 32 * scale)
   })
   resize.observe(canvas)
+  const theme = new MutationObserver(() => {
+    dirty = true
+  })
+  theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
   const tick = (t: number) => {
     if (
       !loaded ||
       !visible ||
-      progress >= 0.15 ||
+      (paused && !dirty) ||
       document.hidden ||
-      t - last < 1 / 35 ||
+      (!dirty && t - last < 1 / 35) ||
       gl.isContextLost()
     )
       return
+    dirty = false
     last = t
     gl.uniform1f(time, t)
-    gl.uniform1f(amount, 1 - progress)
+    gl.uniform1f(amount, 1)
     gl.uniform1f(dark, Number(document.documentElement.dataset.theme === 'dark'))
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     canvas.style.opacity = '1'
@@ -108,13 +116,14 @@ export function createLens(canvas: HTMLCanvasElement, source: HTMLImageElement) 
   canvas.addEventListener('webglcontextlost', lost)
   gsap.ticker.add(tick)
   return {
-    update: (p: number) => {
-      progress = p
+    setPaused: (value: boolean) => {
+      paused = value
     },
     dispose: () => {
       lost()
       gsap.ticker.remove(tick)
       resize.disconnect()
+      theme.disconnect()
       source.removeEventListener('load', load)
       canvas.removeEventListener('webglcontextlost', lost)
       gl.deleteTexture(tex)

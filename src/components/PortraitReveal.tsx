@@ -3,12 +3,19 @@ import { useMotion } from '../motion/Motion'
 import { mountPortraitReveal } from '../motion/portraitReveal'
 import './portrait.css'
 
-export function PortraitReveal({ src }: { src: string }) {
+type Props = { front: string; back: string; compact?: boolean }
+
+export function PortraitReveal({ front, back, compact = false }: Props) {
   const layer = useRef<HTMLCanvasElement>(null)
-  const { fine, reduced } = useMotion()
-  const enabled = fine && !reduced
+  const { reduced } = useMotion()
   useEffect(() => {
-    if (enabled && layer.current) return mountPortraitReveal(layer.current, src)
-  }, [src, enabled])
-  return enabled ? <canvas ref={layer} className="portrait-reveal" aria-hidden="true" /> : null
+    if (!reduced && layer.current) return mountPortraitReveal(layer.current, front, back, compact)
+  }, [front, back, compact, reduced])
+  return reduced ? null : (
+    <canvas
+      ref={layer}
+      className={compact ? 'portrait-reveal' : 'portrait-reveal precise'}
+      aria-hidden="true"
+    />
+  )
 }

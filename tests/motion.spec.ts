@@ -78,7 +78,7 @@ test('curtains, lab timings, keyboard interruption and navigation', async ({ pag
   await page.keyboard.press('Home')
   await expect(page.locator('h1')).toBeInViewport()
 })
-test('reversible glass, anchors and orbit', async ({ page }) => {
+test('reversible horizon, anchors and orbit', async ({ page }) => {
   await page.goto('/#home')
   await page.evaluate(() => document.fonts.ready)
   const end = await page.evaluate(
@@ -87,9 +87,15 @@ test('reversible glass, anchors and orbit', async ({ page }) => {
   for (const p of [0, 25, 50, 75, 95, 100, 75, 50, 25, 0]) {
     await page.evaluate((y) => window.scrollTo(0, y), (end * p) / 100)
     await page.waitForTimeout(200)
-    await page.screenshot({ path: out + '/glass' + p + '.png' })
-    await expect(page.locator('.lens .art')).toHaveCSS('visibility', p >= 15 ? 'hidden' : 'visible')
-    if (p >= 95) await expect(page.locator('.gallery-surface')).toHaveCSS('pointer-events', 'auto')
+    await page.screenshot({ path: out + '/horizon' + p + '.png' })
+    await expect(page.locator('.gallery-surface')).toHaveCSS('clip-path', 'none')
+    await expect(page.locator('.gallery-surface')).toHaveCSS('transform', 'none')
+    const bead = await page.locator('.work-horizon i').boundingBox()
+    expect(bead!.x / bead!.width).toBeCloseTo(Math.max(0, Math.min(1, (p / 100 - 0.03) / 0.86)), 2)
+    if (p === 0 || p === 100) {
+      await expect(page.locator('.identity')).toHaveCSS('opacity', p === 0 ? '1' : '0')
+      await expect(page.locator('#projects .section-top')).toHaveCSS('opacity', p === 0 ? '0' : '1')
+    }
   }
   await page.mouse.wheel(0, 400)
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(130)

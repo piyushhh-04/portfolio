@@ -198,16 +198,49 @@ header {
   position: fixed;
   inset: 0 0 auto;
   z-index: 50;
-  height: calc(var(--header) - (var(--header) - 60px) * var(--compress, 0));
+  height: var(--header);
   border-bottom: 1px solid var(--rule);
   background: var(--canvas);
   transition:
     background-color 0.3s,
-    border-color 0.3s;
+    border-color 0.3s,
+    transform 0.24s var(--ease);
 }
+header > .wrap,
+.brand {
+  transition: transform 0.24s var(--ease);
+}
+/* Move the fixed header and counter-shift its contents to keep them centered.
+   Changing the header's height on scroll relayouts the entire navigation. */
 header.scrolled {
-  background: color-mix(in srgb, var(--canvas) 89%, transparent);
-  backdrop-filter: blur(16px);
+  transform: translateY(calc(60px - var(--header)));
+}
+header.scrolled > .wrap {
+  transform: translateY(calc((var(--header) - 60px) / 2));
+}
+header.scrolled .brand {
+  transform: scale(0.92);
+}
+@media (hover: hover) and (pointer: fine) {
+  header.scrolled {
+    background: color-mix(in srgb, var(--canvas) 89%, transparent);
+    backdrop-filter: blur(16px);
+  }
+}
+@supports (animation-timeline: scroll()) and (animation-range: 0px 120px) {
+  header,
+  header > .wrap,
+  .brand {
+    animation: compress linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0px 120px;
+    transition-property: background-color, border-color;
+  }
+  @keyframes compress {
+    from {
+      transform: none;
+    }
+  }
 }
 .brand {
   font-size: 1.66rem;
@@ -217,7 +250,6 @@ header.scrolled {
   display: flex;
   align-items: center;
   transform-origin: left;
-  transform: scale(calc(1 - var(--compress) * 0.08));
 }
 nav {
   display: flex;

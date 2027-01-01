@@ -230,6 +230,24 @@ function Card({ index }: { index: number }) {
 export function Projects() {
   return (
     <section id="projects" aria-labelledby="selected">
+      <div className="work-horizon" aria-hidden="true">
+        <svg viewBox="0 0 1000 100" preserveAspectRatio="none" fill="none">
+          <defs>
+            <linearGradient id="work-rim">
+              <stop stopColor="#758092" />
+              <stop offset=".22" stopColor="#edf2f4" />
+              <stop offset=".45" stopColor="#8993a3" />
+              <stop offset=".68" stopColor="#fff" />
+              <stop offset="1" stopColor="#81889a" />
+            </linearGradient>
+          </defs>
+          <path d="M0 78 Q500 -62 1000 78 V102 H0Z" fill="var(--canvas)" />
+          <path d="M0 78 Q500 -62 1000 78 V96 Q500 -44 0 96Z" fill="url(#work-rim)" opacity=".18" />
+          <path d="M0 96 Q500 -44 1000 96" stroke="url(#work-rim)" strokeWidth="2" />
+          <path d="M0 78 Q500 -62 1000 78" stroke="var(--accent)" />
+        </svg>
+        <i />
+      </div>
       <div className="gallery-surface">
         <div className="wrap">
           <div className="section-top">
@@ -248,7 +266,6 @@ export function Projects() {
           </div>
         </div>
       </div>
-      <div className="bevel" aria-hidden="true" />
     </section>
   )
 }

@@ -16,7 +16,9 @@ export function HeaderPortrait() {
         style={{ objectPosition: profile.portrait.position }}
         onError={() => setFailed(true)}
       />
-      {profile.portrait.revealSrc && <PortraitReveal src={profile.portrait.revealSrc} />}
+      {profile.portrait.revealSrc && (
+        <PortraitReveal front={profile.portrait.src} back={profile.portrait.revealSrc} compact />
+      )}
     </span>
   )
 }

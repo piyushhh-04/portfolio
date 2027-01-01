@@ -117,50 +117,123 @@ test('contact arrival waits until home and menu cancels welcome', async ({ page 
   await expect(page.locator('.welcome')).toHaveCount(0)
 })
 
-test('portrait reveals the second photo near the pointer and resets on exit', async ({ page }) => {
+// The canvas is opaque. Compare its pixels with the two cover-cropped sources,
+// including the auto demo and the interval while scattered tiles are returning.
+async function portraitPixels(layer: Locator, x = 0.5, y = 0.5) {
+  return layer.evaluate(
+    async (canvas: HTMLCanvasElement, { x, y }) => {
+      const { width, height } = canvas
+      const [front, back] = await Promise.all(
+        ['/images/piyush.webp', '/images/piyush-mono.jpg'].map(async (src) => {
+          const image = new Image()
+          image.src = src
+          await image.decode()
+          const source = document.createElement('canvas')
+          source.width = width
+          source.height = height
+          const scale = Math.max(width / image.width, height / image.height)
+          const w = image.width * scale,
+            h = image.height * scale
+          const ctx = source.getContext('2d')!
+          ctx.drawImage(image, (width - w) / 2, (height - h) / 2, w, h)
+          return ctx.getImageData(0, 0, width, height).data
+        }),
+      )
+      const frame = canvas.getContext('2d')!.getImageData(0, 0, width, height).data
+      let changed = 0
+      for (let i = 0; i < frame.length; i += 16) {
+        if (frame[i + 3] === 255 && Math.abs(frame[i] - front[i]) > 15) changed++
+      }
+      const i = 4 * (Math.floor(y * height) * width + Math.floor(x * width))
+      const matches = (photo: Uint8ClampedArray) =>
+        [0, 1, 2, 3].every((c) => Math.abs(frame[i + c] - photo[i + c]) <= 3)
+      return { changed, front: matches(front), back: matches(back) }
+    },
+    { x, y },
+  )
+}
+
+test('portrait scatters the front photo and reforms it after the pointer leaves', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 960 })
   await page.goto('/#about')
   await page.evaluate(() => document.fonts.ready)
   const portrait = page.locator('#about .portrait')
-  const photo = portrait.locator('img')
   const layer = portrait.locator('.portrait-reveal')
   await expect(portrait).toBeInViewport({ ratio: 1 })
-  await expect(layer).toHaveCSS('pointer-events', 'none')
-  await expect(photo).toHaveAttribute('src', '/images/piyush.webp')
-  const opacity = (layer: Locator, y: number, ...xs: number[]) =>
-    layer.evaluate(
-      (canvas: HTMLCanvasElement, { xs, y }) => {
-        const ctx = canvas.getContext('2d')!
-        return xs.map((x) => ctx.getImageData(canvas.width * x, canvas.height * y, 1, 1).data[3])
-      },
-      { xs, y },
-    )
-  const sides = () => opacity(layer, 0.5, 0.25, 0.75)
-  const box = (await portrait.boundingBox())!
+  await expect(portrait.locator('img')).toHaveAttribute('src', '/images/piyush.webp')
+  await expect.poll(async () => (await portraitPixels(layer)).changed).toBeGreaterThan(100)
+  const box = (await layer.boundingBox())!
   const move = (fraction: number) =>
     page.mouse.move(box.x + box.width * fraction, box.y + box.height / 2)
-  await expect.poll(sides).toEqual([0, 0])
   await move(0.25)
-  await expect.poll(sides).toEqual([255, 0])
+  await expect.poll(async () => (await portraitPixels(layer, 0.25)).back).toBe(true)
   await move(0.75)
-  await expect.poll(sides).toEqual([0, 255])
-  await expect(photo).toHaveAttribute('src', '/images/piyush.webp')
-  // The photo moves under a stationary pointer as the page scrolls.
+  await expect.poll(async () => (await portraitPixels(layer, 0.75)).back).toBe(true)
+  await expect.poll(async () => (await portraitPixels(layer, 0.25)).front).toBe(true)
+  await layer.screenshot({ path: evidence() + 'portrait-hover.png' })
+  // A stationary mouse still points to the spot under it while scrolling.
   await page.evaluate((top) => window.scrollBy({ top, behavior: 'instant' }), box.height * 0.38)
-  const scrolled = () => opacity(layer, 0.88, 0.25, 0.75)
-  await expect.poll(sides).toEqual([0, 0])
-  await expect.poll(scrolled).toEqual([0, 255])
+  await expect.poll(async () => (await portraitPixels(layer, 0.75, 0.88)).back).toBe(true)
   await move(1.1)
-  await expect.poll(scrolled).toEqual([0, 0])
+  await expect.poll(async () => (await portraitPixels(layer)).changed).toBe(0)
+  await page.setViewportSize({ width: 940, height: 960 })
+  await expect.poll(async () => (await portraitPixels(layer)).changed).toBe(0)
 
   const avatar = page.locator('.header-portrait')
   await avatar.hover()
-  await expect.poll(() => opacity(avatar.locator('canvas'), 0.5, 0.5)).toEqual([255])
+  await expect.poll(async () => (await portraitPixels(avatar.locator('canvas'))).back).toBe(true)
   await avatar.click()
   await expect(page).toHaveURL(/#home$/)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(page.locator('.portrait-reveal')).toHaveCount(0)
-  await expect(photo).toHaveAttribute('src', '/images/piyush.webp')
+  await expect(portrait.locator('img')).toHaveAttribute('src', '/images/piyush.webp')
+})
+
+test('touch can brush the photo horizontally and scroll vertically', async ({
+  browser,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium')
+  const page = await browser.newPage({
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 3,
+    viewport: { width: 390, height: 844 },
+  })
+  await page.goto('/#about')
+  const layer = page.locator('#about .portrait-reveal')
+  await expect(layer).toHaveCSS('touch-action', 'pan-y')
+  await expect.poll(async () => (await portraitPixels(layer)).changed).toBeGreaterThan(100)
+  const box = (await layer.boundingBox())!
+  expect(await layer.evaluate((c: HTMLCanvasElement) => c.width)).toBe(Math.round(box.width * 1.5))
+  const cdp = await page.context().newCDPSession(page)
+  const swipe = async (dx: number, dy: number) => {
+    for (let i = 0; i <= 10; i++) {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: i ? 'touchMove' : 'touchStart',
+        touchPoints: [
+          {
+            x: box.x + box.width / 2 + dx * (i / 10 - 0.5),
+            y: box.y + box.height / 2 + dy * (i / 10 - 0.5),
+          },
+        ],
+      })
+    }
+  }
+  const release = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  const initial = await page.evaluate(() => scrollY)
+  await swipe(box.width / 2, 0)
+  await expect.poll(async () => (await portraitPixels(layer, 0.75)).back).toBe(true)
+  await page.screenshot({ path: evidence() + 'portrait-swipe.png' })
+  await release()
+  expect(await page.evaluate(() => scrollY)).toBe(initial)
+  await expect.poll(async () => (await portraitPixels(layer)).changed).toBe(0)
+  await swipe(0, -160)
+  await release()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(initial + 50)
+  await page.close()
 })
 
 for (const width of [1440, 390, 375, 320])
@@ -212,7 +285,7 @@ test.describe('touch screen with motion enabled', () => {
     await button.scrollIntoViewIfNeeded()
     await expect(button).toBeInViewport({ ratio: 1 })
     await expect(button.locator('canvas')).toBeVisible()
-    await expect(page.locator('.portrait-reveal')).toHaveCount(0)
+    await expect(page.locator('#about .portrait-reveal')).toHaveCount(1)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
   })
 })

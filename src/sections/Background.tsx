@@ -20,7 +20,7 @@ export function Frame({ portrait }: { portrait: Portrait | null }) {
           onError={() => setFailed(p.src)}
         />
       )}
-      {p?.revealSrc && <PortraitReveal src={p.revealSrc} />}
+      {p?.revealSrc && <PortraitReveal front={p.src} back={p.revealSrc} />}
     </div>
   )
 }

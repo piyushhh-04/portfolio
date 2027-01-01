@@ -81,7 +81,7 @@ test('project clips load on reveal, loop inline and pause behind the open case',
   await page.evaluate(() => document.fonts.ready)
   const first = page.locator('article video').first()
   await expect(page.locator('article video')).toHaveCount(8)
-  await expect(page.locator('.gallery-surface')).toHaveCSS('opacity', '0')
+  await expect(page.locator('.gallery-surface')).not.toBeInViewport()
   await expect(first).not.toBeInViewport()
   expect(requests).toHaveLength(0)
 
@@ -314,3 +314,59 @@ test('normal motion menu and case accessibility', async ({ page, browserName }) 
   await page.waitForTimeout(720)
   expect.soft(await violations()).toEqual([])
 })
+
+for (const fallback of [false, true]) {
+  test(
+    'phone scroll follows the work edge in both directions' +
+      (fallback ? ' without ViewTimeline' : ''),
+    async ({ browser, browserName }, testInfo) => {
+      test.skip(fallback && browserName !== 'chromium')
+      const page = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
+        colorScheme: 'dark',
+        isMobile: browserName !== 'firefox',
+      })
+      if (fallback) {
+        await page.addInitScript(() =>
+          Object.defineProperty(window, 'ViewTimeline', { value: undefined }),
+        )
+      }
+      await page.goto('/#home')
+      await page.evaluate(() => document.fonts.ready)
+      const projects = page.locator('#projects')
+      const edge = projects.locator('.work-horizon')
+      const bead = edge.locator('i')
+      for (const { width, height } of [
+        { width: 390, height: 844 },
+        { width: 844, height: 390 },
+        { width: 375, height: 667 },
+      ]) {
+        await page.setViewportSize({ width, height })
+        const end = await projects.evaluate((el) => el.getBoundingClientRect().top + scrollY)
+        const travel = await page.evaluate(() => document.documentElement.clientHeight)
+        for (const progress of [0, 0.45, 1, 0.45, 0]) {
+          await page.evaluate((y) => scrollTo(0, y), end - (1 - progress) * travel)
+          await expect
+            .poll(async () => (await bead.boundingBox())!.x / width)
+            .toBeCloseTo(progress === 0.45 ? 0.49 : progress, 2)
+          await expect(projects.locator('.gallery-surface')).toHaveCSS('transform', 'none')
+          if (progress === 0.45) {
+            await expect(edge).toBeInViewport()
+            await page.screenshot({ path: testInfo.outputPath('work-' + width + '.png') })
+          }
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      }
+      await page.locator('.hero-actions .venom').focus()
+      await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+      const explore = page.locator('.baseline a')
+      await expect(explore).toBeFocused()
+      await expect(explore).toBeInViewport({ ratio: 1 })
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await expect(edge).toBeHidden()
+      await expect(page.locator('.identity')).toHaveCSS('transform', 'none')
+      await page.close()
+    },
+  )
+}
